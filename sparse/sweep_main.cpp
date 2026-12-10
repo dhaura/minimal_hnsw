@@ -27,12 +27,12 @@
 #include <string>
 #include <vector>
 #include <omp.h>
-#ifdef SPARSE_HNSW_OUTCOME
+#ifdef COGS_OUTCOME
 #include <cstdlib>
 #include <fstream>
 #endif
 
-using namespace sparse_hnsw;
+using namespace cogs;
 
 int main(int argc, char* argv[]) {
     if (argc < 10) {
@@ -79,7 +79,7 @@ int main(int argc, char* argv[]) {
         }
         stop_list.push_back(c);
     }
-    const int slot_arg = (argc > 17) ? std::stoi(argv[17]) : -static_cast<int>(SPARSE_HNSW::kDefaultSlotSize);
+    const int slot_arg = (argc > 17) ? std::stoi(argv[17]) : -static_cast<int>(COGS::kDefaultSlotSize);
     const bool slots_only = slot_arg < 0;
     const int slot_size = slots_only ? 0 : slot_arg;
     // Every layout runs over the whole grid (see the top of the file). inline<K> rebuilds the slots with each row's
@@ -148,7 +148,7 @@ int main(int argc, char* argv[]) {
     }
 
     int num_omp_threads = omp_get_max_threads();
-    std::cout << "SPARSE_HNSW ef sweep\n====================\n"
+    std::cout << "COGS ef sweep\n=============\n"
               << "M=" << M << " ef_construction=" << ef_construction << " alpha=" << alpha << " beta=" << beta_str.str()
               << " threads=" << num_omp_threads << "\n";
 
@@ -164,7 +164,7 @@ int main(int argc, char* argv[]) {
 
     auto start_index_time = std::chrono::steady_clock::now();
 
-    SPARSE_HNSW index(dim, datamatrix, M, ef_construction, num_points, alpha, beta_list.front());
+    COGS index(dim, datamatrix, M, ef_construction, num_points, alpha, beta_list.front());
 
     CSRMatrix* pruned_datamatrix = nullptr;
     if (alpha < 1.0) {
@@ -402,7 +402,7 @@ int main(int argc, char* argv[]) {
                             bench::appendRow(results_csv_path, row_model + "_slots", slot_params, num_omp_threads,
                                              recall, rr, row_index_sec, load_time_sec, 0.0, slot_times, query_count, k);
                         }
-#ifdef SPARSE_HNSW_OUTCOME
+#ifdef COGS_OUTCOME
                         { // One extra untimed pass fills the outcome counters, written to <csv>.outcome.csv.
                             index.outcomeStats();
                             index.searchKNNBatch(querymatrix, query_count, k, ef, pred_labels);
@@ -415,7 +415,7 @@ int main(int argc, char* argv[]) {
                                 f << "Model,Params,JobID,queries,recall,calls,lines,checks,skips";
                                 for (const char* c : classes) {
                                     f << ',' << c;
-                                    for (const int t : SPARSE_HNSW::kIdealT) f << ',' << c << "_T" << t;
+                                    for (const int t : COGS::kIdealT) f << ',' << c << "_T" << t;
                                 }
                                 f << ",expansions";
                                 // Checked neighbors by the number of query terms among their top 16 / top 32 terms.
@@ -426,7 +426,7 @@ int main(int argc, char* argv[]) {
                                 // Layer-0 distance calls by the number of terms shared with the query:
                                 // ov_ on the full rows, ovt_ on the pruned rows.
                                 for (const char* m : {"ov", "ovt"})
-                                    for (uint32_t o = 0; o <= SPARSE_HNSW::kOcHistMax; ++o) f << ',' << m << '_' << o;
+                                    for (uint32_t o = 0; o <= COGS::kOcHistMax; ++o) f << ',' << m << '_' << o;
                                 // Checked neighbors by the rank of their first query term (32 = none in the top 32).
                                 for (const char* c : classes)
                                     for (int r = 0; r <= 32; ++r) f << ',' << c << "_first_" << r;

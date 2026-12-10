@@ -206,7 +206,7 @@ Every study writes its results to `results/ablation/`.
 
 fig_motivation reads the outcome counts in `results/motivation/outcome_<dataset>/`. They come from
 `sparse_hnsw_sweep_outcome`, a build of the sweep that counts what happens to every neighbor it scores
-(`-DSPARSE_HNSW_OUTCOME`). To regenerate them:
+(`-DCOGS_OUTCOME`). To regenerate them:
 
 ```bash
 cd $REPO/sparse/scripts/motivation

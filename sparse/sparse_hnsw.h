@@ -1,7 +1,7 @@
-// sparse_hnsw.h: SPARSE_HNSW, a parallel HNSW index for learned sparse vectors (SPLADE) that ranks by inner product.
+// sparse_hnsw.h: COGS, a parallel HNSW index for learned sparse vectors (SPLADE) that ranks by inner product.
 //
-// Two compile-time flags add measurements and cost nothing when off: SPARSE_HNSW_PROFILE (counters and
-// distance record/replay) and SPARSE_HNSW_OUTCOME (what happens to every scored neighbor).
+// Two compile-time flags add measurements and cost nothing when off: COGS_PROFILE (counters and
+// distance record/replay) and COGS_OUTCOME (what happens to every scored neighbor).
 
 #ifndef SPARSE_HNSW_H
 #define SPARSE_HNSW_H
@@ -22,15 +22,15 @@
 #include <memory>
 #include <mutex>
 
-#ifdef SPARSE_HNSW_PROFILE
+#ifdef COGS_PROFILE
 #include <atomic>
 #endif
-#ifdef SPARSE_HNSW_OUTCOME
+#ifdef COGS_OUTCOME
 #include <array>
 #include <unordered_map>
 #endif
 
-namespace sparse_hnsw {
+namespace cogs {
     using MinPQ = std::priority_queue<std::pair<float, uint32_t>, std::vector<std::pair<float, uint32_t>>,
                                       std::greater<std::pair<float, uint32_t>>>;
 
@@ -71,7 +71,7 @@ namespace sparse_hnsw {
             dense_query = false;
         }
 
-#ifdef SPARSE_HNSW_PROFILE
+#ifdef COGS_PROFILE
         // Counters that add up over searches (prepare() does not reset them). prof_bytes counts the row bytes the
         // distances read (not the query); prof_graph_bytes counts the neighbor lists read.
         uint64_t prof_ndist = 0;
@@ -100,7 +100,7 @@ namespace sparse_hnsw {
         size_t overlap_replay_idx = 0;
 #endif
 
-#ifdef SPARSE_HNSW_OUTCOME
+#ifdef COGS_OUTCOME
         // For each neighbor scored on layer 0 once the result list is full: its overlap with the query, its flags
         // (1 added to the candidate list, 2 expanded, 4 returned), how many of its top 16 / 32 terms are query terms
         // and the rank of its first query term. oc_stats adds up over searches.
@@ -142,30 +142,30 @@ namespace sparse_hnsw {
         }
     };
 
-    class SPARSE_HNSW {
+    class COGS {
     public:
-        SPARSE_HNSW(int dim, CSRMatrix* data_matrix, int M = 16, int ef_construction = 200, int max_elements = 1000,
-                    float alpha = 1.0, int beta = 1);
+        COGS(int dim, CSRMatrix* data_matrix, int M = 16, int ef_construction = 200, int max_elements = 1000,
+             float alpha = 1.0, int beta = 1);
 
         // A profile build keeps the distance functions out of line, so perf can report their time separately. The
         // block is left unformatted because clang-format would put each attribute and declaration on one line.
         // clang-format off
-#ifdef SPARSE_HNSW_PROFILE
+#ifdef COGS_PROFILE
         __attribute__((noinline))
 #endif
         float distance(const void* pVect1, const void* pVect2, const void* qty_ptr, const void* other_ptr) const;
 
-#ifdef SPARSE_HNSW_PROFILE
+#ifdef COGS_PROFILE
         __attribute__((noinline))
 #endif
         float distanceDense(const CSRMatrix* m, uint32_t p_idx, const std::vector<float>& q_dense) const;
 
-#ifdef SPARSE_HNSW_PROFILE
+#ifdef COGS_PROFILE
         __attribute__((noinline))
         float distanceDenseRefine(const CSRMatrix* m, uint32_t p_idx, const std::vector<float>& q_dense) const;
 #endif
 
-#ifdef SPARSE_HNSW_PROFILE
+#ifdef COGS_PROFILE
         __attribute__((noinline))
 #endif
         float distanceQuant(uint32_t p_idx, const std::vector<float>& q_dense) const;
@@ -253,7 +253,7 @@ namespace sparse_hnsw {
         int getBeta() const { return beta_; }
         void printInfo() const;
 
-#ifdef SPARSE_HNSW_PROFILE
+#ifdef COGS_PROFILE
         std::priority_queue<std::pair<float, uint32_t>> searchKNNProf(uint32_t query_id, CSRMatrix* query_matrix, int k,
                                                                       int ef, SearchScratch& scratch) const {
             return searchKNN(query_id, query_matrix, k, ef, scratch);
@@ -280,7 +280,7 @@ namespace sparse_hnsw {
         }
 #endif
 
-#ifdef SPARSE_HNSW_OUTCOME
+#ifdef COGS_OUTCOME
         // Totals since the last call, which resets them. Checked neighbors fall into 4 classes: 0 not added,
         // 1 added but never expanded, 2 expanded, 3 returned. The layout:
         //   [0..3]    distance calls on 8-bit rows, the row lines they read, overlap checks and rejections
@@ -336,7 +336,7 @@ namespace sparse_hnsw {
         double stop_gap_ = -1.0;
         bool merge_kernel_ = false; // setMergeKernel
         bool fp16_rows_ = false;    // setFp16Rows
-#ifdef SPARSE_HNSW_OUTCOME
+#ifdef COGS_OUTCOME
         mutable std::mutex oc_mu_;
         mutable std::vector<uint64_t> oc_tot_ = std::vector<uint64_t>(kOcStats, 0);
         uint32_t overlapOf(uint32_t id, const SearchScratch& s, const CSRMatrix& m) const;
@@ -352,7 +352,7 @@ namespace sparse_hnsw {
         uint32_t inline_k_ = 0; // setOverlapPruning
         bool inlinePasses(uint32_t id, const float* q) const;
 
-#ifdef SPARSE_HNSW_PROFILE
+#ifdef COGS_PROFILE
         mutable std::atomic<uint64_t> prof_ndist_{0};
         mutable std::atomic<uint64_t> prof_bytes_{0};
         mutable std::atomic<uint64_t> prof_graph_bytes_{0};
@@ -451,6 +451,6 @@ namespace sparse_hnsw {
         std::vector<uint32_t>
         selectNeighborsHeuristic(uint32_t node_id, std::priority_queue<std::pair<float, uint32_t>> candidates, int M);
     };
-} // namespace sparse_hnsw
+} // namespace cogs
 
 #endif // SPARSE_HNSW_H

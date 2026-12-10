@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace sparse_hnsw {
+namespace cogs {
 
     // For every term, the top_k documents with the largest value in that term. A query looks up its heaviest terms
     // here and starts the layer-0 search from those documents.
@@ -59,6 +59,6 @@ namespace sparse_hnsw {
         }
     }
 
-} // namespace sparse_hnsw
+} // namespace cogs
 
 #endif // INVERTED_SEED_H_

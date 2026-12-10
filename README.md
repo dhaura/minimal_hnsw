@@ -430,8 +430,8 @@ sweep, the baselines, the ablation studies and the plots.
 CSRMatrix* base  = new CSRMatrix("base_full.csr", true);
 CSRMatrix* query = new CSRMatrix("queries.dev.csr", true);
 
-sparse_hnsw::SPARSE_HNSW index(base->ncol, base, /*M=*/32, /*ef_construction=*/200,
-                               base->nrow, /*alpha=*/0.85f, /*beta=*/3);
+cogs::COGS index(base->ncol, base, /*M=*/32, /*ef_construction=*/200,
+                 base->nrow, /*alpha=*/0.85f, /*beta=*/3);
 
 // With alpha < 1, build and search on the pruned rows; beta re-scores the candidates on the full rows
 index.setPrunedDataMatrix(index.pruneMatrix(base));

@@ -30,7 +30,7 @@
 # Without pruning the slot size does not change the search. The paper's run (2026-10,
 # results/motivation/outcome_<dataset>/) used 320 / 448 B slots; this runner uses the final 384 B.
 #
-# Binary: sparse_hnsw_sweep_outcome, the sweep compiled with -DSPARSE_HNSW_OUTCOME (see sparse/CMakeLists.txt). It
+# Binary: sparse_hnsw_sweep_outcome, the sweep compiled with -DCOGS_OUTCOME (see sparse/CMakeLists.txt). It
 # defaults to your build; set BIN to use another copy. The log records its md5.
 # Output: results/motivation/outcome_<dataset>_<OUT_TAG>/. OUT_TAG defaults to rerun, so the paper's data is kept.
 #

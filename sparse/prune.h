@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace sparse_hnsw {
+namespace cogs {
 
     // Keeps the fewest, largest entries of each row whose sum reaches alpha times the row's total weight. The kept
     // entries go back into column order, so every row stays sorted. Returns a new matrix that the caller owns.
@@ -45,6 +45,6 @@ namespace sparse_hnsw {
         return pruned;
     }
 
-} // namespace sparse_hnsw
+} // namespace cogs
 
 #endif // SPARSE_PRUNE_H

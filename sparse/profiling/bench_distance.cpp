@@ -59,7 +59,7 @@
 
 static const int HOPS_BATCH = 32; // ~= level-0 degree (2*M with M=16)
 
-// The fp16 dense kernel: SPARSE_HNSW::distanceDense(), verbatim.
+// The fp16 dense kernel: COGS::distanceDense(), verbatim.
 __attribute__((always_inline)) static inline float dense(const float* qd, const IndiceDataPair* p, uint32_t pn) {
     float res = 0.0f;
 #pragma omp simd reduction(+ : res)
@@ -69,7 +69,7 @@ __attribute__((always_inline)) static inline float dense(const float* qd, const 
     return 1.0f - res;
 }
 
-// SPARSE_HNSW::distance(): branchless sorted-list merge (graph build; in the search only for SS-HC).
+// COGS::distance(): branchless sorted-list merge (graph build; in the search only for SS-HC).
 __attribute__((always_inline)) static inline float merge(const IndiceDataPair* q, uint32_t qn, const IndiceDataPair* p,
                                                          uint32_t pn) {
     const IndiceDataPair* qe = q + qn;
@@ -85,15 +85,15 @@ __attribute__((always_inline)) static inline float merge(const IndiceDataPair* q
     return 1.0f - res;
 }
 
-// SPARSE_HNSW::distanceQuant() on one u8 row (packed and slots: same row format)
+// COGS::distanceQuant() on one u8 row (packed and slots: same row format)
 __attribute__((always_inline)) static inline float quant(const float* qd, const uint8_t* p) {
     uint16_t n16;
     _Float16 scale16;
     std::memcpy(&n16, p, sizeof(n16));
     std::memcpy(&scale16, p + 2, sizeof(scale16));
     const uint32_t pn = n16;
-    const uint16_t* idx = reinterpret_cast<const uint16_t*>(p + sparse_hnsw::QuantCSR::kHeader);
-    const uint8_t* code = p + sparse_hnsw::QuantCSR::kHeader + 2 * static_cast<size_t>(pn);
+    const uint16_t* idx = reinterpret_cast<const uint16_t*>(p + cogs::QuantCSR::kHeader);
+    const uint8_t* code = p + cogs::QuantCSR::kHeader + 2 * static_cast<size_t>(pn);
     float res = 0.0f;
 #pragma omp simd reduction(+ : res)
     for (uint32_t i = 0; i < pn; ++i) {
@@ -102,11 +102,11 @@ __attribute__((always_inline)) static inline float quant(const float* qd, const 
     return 1.0f - res * static_cast<float>(scale16);
 }
 
-// SPARSE_HNSW::inlinePasses(): true if a query term is among the row's first K IDs.
+// COGS::inlinePasses(): true if a query term is among the row's first K IDs.
 __attribute__((always_inline)) static inline bool overlapCheck(const float* qd, const uint8_t* p, uint32_t K) {
     uint16_t n16;
     std::memcpy(&n16, p, sizeof(n16));
-    const uint16_t* idx = reinterpret_cast<const uint16_t*>(p + sparse_hnsw::QuantCSR::kHeader);
+    const uint16_t* idx = reinterpret_cast<const uint16_t*>(p + cogs::QuantCSR::kHeader);
     for (uint32_t j = 0, e = std::min<uint32_t>(n16, K); j < e; ++j) {
         if (qd[idx[j]] != 0.0f) return true;
     }
@@ -191,7 +191,7 @@ int main(int argc, char** argv) {
     if (alpha < 1.0f) {
         const int64_t nnz_before = Dp->nnz;
         auto p0 = std::chrono::steady_clock::now();
-        CSRMatrix* pruned = sparse_hnsw::pruneMatrixWithAlpha(Dp, alpha);
+        CSRMatrix* pruned = cogs::pruneMatrixWithAlpha(Dp, alpha);
         delete Dp;
         Dp = pruned;
         auto p1 = std::chrono::steady_clock::now();
@@ -215,20 +215,20 @@ int main(int argc, char** argv) {
     std::vector<float> q_dense(static_cast<size_t>(dim), 0.0f);
     for (uint32_t i = 0; i < qn; ++i) q_dense[qv[i].indice] = static_cast<float>(qv[i].data);
 
-    sparse_hnsw::QuantCSR QC;
+    cogs::QuantCSR QC;
     QC.build(D);
     printf("quantized copy: %.0f MB (%.1f B/row) vs fp16 %.0f MB (%.1f B/row) "
            "-> %.3fx fewer row bytes\n",
            QC.blob.size() / 1e6, (double)QC.blob.size() / D.nrow, D.nnz * 4.0 / 1e6, (double)D.nnz * 4.0 / D.nrow,
            (D.nnz * 4.0 / D.nrow) / ((double)QC.blob.size() / D.nrow));
-    sparse_hnsw::QuantSlots QS;
+    cogs::QuantSlots QS;
     if (slot_size > 0) {
         QS.build(D, slot_size);
         printf("slotted copy: %u B slots, %ld overflow rows, %.0f MB\n", slot_size, (long)QS.overflow_rows,
                QS.bytes() / 1e6);
     }
     // gate<K> / inline<K>: slots with the K heaviest IDs first (line 0), as in the engine.
-    std::map<uint32_t, sparse_hnsw::QuantSlots> topk;
+    std::map<uint32_t, cogs::QuantSlots> topk;
     for (uint32_t K : overlap_ks) {
         if (slot_size > 0 && K >= 1 && K <= 30 && !topk.count(K)) topk[K].build(D, slot_size, K);
     }
@@ -386,7 +386,7 @@ int main(int argc, char** argv) {
             // slots: packed's bytes at base + id * slot_size (no offset load); overflow rows via a pointer.
             if (slot_size > 0 && on("slots")) {
                 double sbytes = 0;
-                for (uint64_t i = 0; i < NCALL; ++i) sbytes += sparse_hnsw::QuantSlots::rowBytes(QS.row(ids[i]));
+                for (uint64_t i = 0; i < NCALL; ++i) sbytes += cogs::QuantSlots::rowBytes(QS.row(ids[i]));
                 timeit("slots", NCALL, sbytes, [&] {
                     double s = 0;
                     for (uint64_t i = 0; i < NCALL; ++i) {
@@ -402,8 +402,7 @@ int main(int argc, char** argv) {
                 for (uint64_t i = 0; i < NCALL; ++i) pass += overlapCheck(qd, TS.row(ids[i]), K);
                 double ibytes = 64.0 * NCALL;
                 for (uint64_t i = 0; i < NCALL; ++i)
-                    if (overlapCheck(qd, TS.row(ids[i]), K))
-                        ibytes += sparse_hnsw::QuantSlots::rowBytes(TS.row(ids[i]));
+                    if (overlapCheck(qd, TS.row(ids[i]), K)) ibytes += cogs::QuantSlots::rowBytes(TS.row(ids[i]));
                 const std::string g = "gate" + std::to_string(K), in = "inline" + std::to_string(K);
                 if (on(g))
                     timeit(g.c_str(), NCALL, 64.0 * NCALL, [&] {

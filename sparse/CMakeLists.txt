@@ -70,14 +70,14 @@ endif()
 # ---- Measurement tools behind the experiment figures ----
 # Each instrumented target compiles its own copy of sparse_hnsw.cpp with a flag, so the plain library pays nothing.
 #   bench_distance             distance kernels alone on random rows (fig_kernels)
-#   sparse_profile             SPARSE_HNSW_PROFILE: call/byte counters and distance record/replay (fig_time_split)
-#   sparse_hnsw_sweep_outcome  SPARSE_HNSW_OUTCOME: the sweep, plus what happens to every scored layer-0 neighbor,
+#   sparse_profile             COGS_PROFILE: call/byte counters and distance record/replay (fig_time_split)
+#   sparse_hnsw_sweep_outcome  COGS_OUTCOME: the sweep, plus what happens to every scored layer-0 neighbor,
 #                              written to <csv>.outcome.csv (fig_motivation)
 add_executable(bench_distance profiling/bench_distance.cpp)
 add_executable(sparse_profile profiling/profile_search.cpp sparse_hnsw.cpp)
-target_compile_definitions(sparse_profile PRIVATE SPARSE_HNSW_PROFILE)
+target_compile_definitions(sparse_profile PRIVATE COGS_PROFILE)
 add_executable(sparse_hnsw_sweep_outcome sweep_main.cpp sparse_hnsw.cpp)
-target_compile_definitions(sparse_hnsw_sweep_outcome PRIVATE SPARSE_HNSW_OUTCOME)
+target_compile_definitions(sparse_hnsw_sweep_outcome PRIVATE COGS_OUTCOME)
 
 foreach(tgt bench_distance sparse_profile sparse_hnsw_sweep_outcome)
     target_include_directories(${tgt} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
