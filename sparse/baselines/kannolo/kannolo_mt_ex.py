@@ -20,7 +20,7 @@ parser.add_argument("-csv", required=True, help="Results CSV to append to.")
 parser.add_argument("-index", default=None,
                     help="If it exists, load it (search-only run). Else build and save here.")
 parser.add_argument("-m", type=int, default=16,
-                    help="Matched to SPARSE_HNSW/GrassRMA; was 32.")
+                    help="Matched to COGS/GrassRMA; was 32.")
 parser.add_argument("-ef_construction", type=int, default=200)
 parser.add_argument("-ef_list", default="10,20,50,100,200,400,800,1600,3200")
 parser.add_argument("-early_exit_list", default="none",

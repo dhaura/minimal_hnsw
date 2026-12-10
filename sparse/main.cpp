@@ -14,7 +14,7 @@
 #include <chrono>
 #include <omp.h>
 
-using namespace sparse_hnsw;
+using namespace cogs;
 
 void appendResultsRow(const std::string &csv_path, double alpha, int beta, int64_t dataset_size, int threads,
                       double pruning_time_sec, double indexing_time_sec, double searching_time_sec, float recall) {
@@ -73,7 +73,7 @@ float calculate_recall(const std::vector<uint32_t> &predicted_labels, uint32_t *
 }
 
 int main(int argc, char *argv[]) {
-    std::cout << "Minimal SPARSE_HNSW Demo\n";
+    std::cout << "Minimal COGS Demo\n";
     std::cout << "=================\n\n";
 
     if (argc < 10) {
@@ -98,7 +98,7 @@ int main(int argc, char *argv[]) {
     int seed_top_k = (argc > 11) ? std::stoi(argv[11]) : 0;
     int seed_terms = (argc > 12) ? std::stoi(argv[12]) : 0;
     int seed_per_term = (argc > 13) ? std::stoi(argv[13]) : 1;
-    const int slot_size = (argc > 14) ? std::stoi(argv[14]) : static_cast<int>(SPARSE_HNSW::kDefaultSlotSize);
+    const int slot_size = (argc > 14) ? std::stoi(argv[14]) : static_cast<int>(COGS::kDefaultSlotSize);
     // layout_ab=1 also times packed rows against slots on the same graph and checks that both give the same results.
     const bool layout_ab = (argc > 15) && (std::stoi(argv[15]) != 0);
     if (slot_size < 0 || slot_size % 64 != 0 || (layout_ab && (!quantize || slot_size == 0))) {
@@ -115,7 +115,7 @@ int main(int argc, char *argv[]) {
 
     auto start_index_time = std::chrono::steady_clock::now();
 
-    SPARSE_HNSW index(dim, datamatrix, M, ef_construction, num_points, alpha, beta);
+    COGS index(dim, datamatrix, M, ef_construction, num_points, alpha, beta);
 
     CSRMatrix *pruned_datamatrix = nullptr;
     std::chrono::microseconds prune_time{0};

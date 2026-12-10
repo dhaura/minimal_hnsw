@@ -18,7 +18,7 @@
 #include <iostream>
 #include <vector>
 
-namespace sparse_hnsw {
+namespace cogs {
     struct QuantCSR {
         std::vector<uint8_t> blob;
         std::vector<int64_t> row_off; // where each row starts in blob (nrow + 1 entries)
@@ -204,6 +204,6 @@ namespace sparse_hnsw {
         }
     };
 
-} // namespace sparse_hnsw
+} // namespace cogs
 
 #endif // QUANT_CSR_H_

@@ -1,7 +1,7 @@
 // sparse_profile: shows where the search time goes.
 //
 // It builds one index the same way sparse_hnsw_sweep does, then runs one or more measurement modes on it. The build
-// target compiles sparse_hnsw.cpp with -DSPARSE_HNSW_PROFILE, which adds distance and byte counters and lets the
+// target compiles sparse_hnsw.cpp with -DCOGS_PROFILE, which adds distance and byte counters and lets the
 // engine record and replay distances.
 //
 // Modes are a comma-separated list of <mode>[@threads][:num_queries], for example batch@64,replay@64,replay@1:2000.
@@ -46,7 +46,7 @@
 #include <cstdint>
 #include <omp.h>
 
-using namespace sparse_hnsw;
+using namespace cogs;
 
 static void get_gt(const std::string gt_path, uint32_t*& I, uint32_t& n, uint32_t& d) {
     std::ifstream infile(gt_path, std::ios::binary);
@@ -107,7 +107,7 @@ static std::vector<ModeSpec> parse_modes(const std::string& spec, int def_thread
 }
 
 // ---- batch ----
-static void run_batch(const SPARSE_HNSW& index, CSRMatrix* querymatrix, int query_count, uint32_t k, int beta, int ef,
+static void run_batch(const COGS& index, CSRMatrix* querymatrix, int query_count, uint32_t k, int beta, int ef,
                       uint32_t* I, int threads) {
     index.profReset();
     std::vector<uint32_t> pred_labels;
@@ -162,8 +162,8 @@ static void run_batch(const SPARSE_HNSW& index, CSRMatrix* querymatrix, int quer
 }
 
 // ---- replay ----
-static void run_replay(const SPARSE_HNSW& index, CSRMatrix* querymatrix, int query_count, int num_points,
-                       uint32_t k_hat, int ef, int threads) {
+static void run_replay(const COGS& index, CSRMatrix* querymatrix, int query_count, int num_points, uint32_t k_hat,
+                       int ef, int threads) {
     // searchLayer is deterministic given the distance values. Sweeps: A records them (untimed), B times the normal
     // search (T_full), C replays A (T_overhead: same traversal, no row reads or prefetches).
     //   distance share = (T_full - T_overhead) / T_full
@@ -299,7 +299,7 @@ int main(int argc, char* argv[]) {
     const int seed_terms = (argc > 14) ? std::stoi(argv[14]) : 0;
     const int seed_per_term = (argc > 15) ? std::stoi(argv[15]) : 1;
     const int patience = (argc > 16) ? std::stoi(argv[16]) : 0;
-    const int slot_size = (argc > 17) ? std::stoi(argv[17]) : static_cast<int>(SPARSE_HNSW::kDefaultSlotSize);
+    const int slot_size = (argc > 17) ? std::stoi(argv[17]) : static_cast<int>(COGS::kDefaultSlotSize);
     const int inline_k = (argc > 18) ? std::stoi(argv[18]) : 0;
     const double stop_gap = (argc > 19) ? std::stod(argv[19]) : -1.0;
     const std::string kernel = (argc > 20) ? argv[20] : "dense";
@@ -348,7 +348,7 @@ int main(int argc, char* argv[]) {
               << " avg_row_bytes=" << (double)datamatrix->nnz / num_points * 4.0 << "\n";
 
     // ---- Index (same recipe as sparse_hnsw_demo) ----
-    SPARSE_HNSW index(dim, datamatrix, M, ef_construction, num_points, static_cast<float>(alpha), beta);
+    COGS index(dim, datamatrix, M, ef_construction, num_points, static_cast<float>(alpha), beta);
 
     CSRMatrix* pruned_datamatrix = nullptr;
     if (alpha < 1.0) {
