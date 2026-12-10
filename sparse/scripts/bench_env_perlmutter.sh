@@ -1,5 +1,17 @@
 #!/bin/bash
-# Shared benchmark environment -- NERSC Perlmutter.
+# bench_env_perlmutter.sh: the shared benchmark environment on Perlmutter.
+#
+# Every Perlmutter runner sources this file before it runs anything, so all benchmarks see the same setup. It sets
+# the thread count (half of --cpus-per-task, because SLURM counts hyperthreads), pins one thread per core, and picks
+# the numactl policy: one socket up to 64 threads, every NUMA node above that. It maps SPKNN_DATASET (msmarco_full,
+# nq_splade or msmarco_v2_splade) to the base, query and ground-truth files in SPKNN_BASE, SPKNN_QUERIES and
+# SPKNN_GT. It also defines helpers for the runners: bench_provenance logs the node, settings and git state, and
+# bench_assert_optimized refuses a binary that is unoptimized or built for the wrong CPU.
+#
+# Usage, inside a runner:
+#   source "$REPO/sparse/scripts/bench_env_perlmutter.sh"
+#   bench_provenance
+#   $BENCH_LAUNCH "$BIN" ...
 
 # --- thread count ----------------------------------------------------------
 # Perlmutter CPU nodes are 2 x AMD EPYC 7763: 128 physical cores / 256
@@ -109,10 +121,10 @@ export SPKNN_PYANNS_SRC=$SPKNN_HNSW_REPO/sparse/pyanns
 export SPKNN_VSAG_SRC=$SPKNN_HNSW_REPO/sparse/vsag
 export SPKNN_GRASSRMA_SRC=$SPKNN_HNSW_REPO/sparse/GrassRMA
 
-export SPKNN_MODULES="python/3.11-24.1.0"
+export SPKNN_MODULES="python/3.13-26.11.0"
 
 bench_load_modules() {
-    module load python/3.11-24.1.0
+    module load python/3.13-26.11.0 2>/dev/null || true   # the baseline venvs keep the Python they were built with
 }
 
 # --- provenance ------------------------------------------------------------
@@ -132,10 +144,13 @@ bench_provenance() {
     echo "-- numactl -H --"
     numactl -H 2>/dev/null | head -12
     echo "-- git --"
+    # BENCH_SKIP_GIT_DIFF=1 skips the clean/DIRTY check: git diff reads the work tree and objects, and a hung
+    # Lustre OST blocks it forever (2026-11-12, pscratch OST 8); the commit hash alone needs no file contents.
     for r in "$SPKNN_HNSW_REPO" "$SPKNN_GRASSRMA_SRC" "$SPKNN_PYANNS_SRC" "$SPKNN_VSAG_SRC"; do
         printf '%-28s %s %s\n' "$(basename "$r")" \
             "$(git -C "$r" rev-parse --short HEAD 2>/dev/null || echo '?')" \
-            "$(git -C "$r" diff --quiet 2>/dev/null && echo clean || echo DIRTY)"
+            "$( [ "${BENCH_SKIP_GIT_DIFF:-0}" = 1 ] && echo skipped ||
+                { git -C "$r" diff --quiet 2>/dev/null && echo clean || echo DIRTY; })"
     done
     echo "-- modules --"
     (module list) 2>&1 | head -12

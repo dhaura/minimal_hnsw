@@ -9,20 +9,12 @@
 #SBATCH --output=logs/%x_%j.out
 #SBATCH --time=12:00:00
 
-# GrassRMA on msmarco_v2 SPLADE++ ED (138.4M passages).
-#
-#   sbatch run_grassRMA_v2_perlmutter.sh
-#
-# REQUIRES the int64 offset fix in GrassRMA/hnswlib/space_ip.h. That file had the
-# identical uint32 truncation of CSR indptr that sparse_hnsw.cpp did, and v2 is
-# the first dataset big enough to trip it (17.5e9 nnz = 4.07x the uint32 range).
-
 set -euo pipefail
 BASELINES=${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}/sparse/baselines
 cd "$BASELINES/grassRMA"
 mkdir -p logs
 
-module load python/3.11-24.1.0
+module load python/3.13-26.11.0 2>/dev/null || true
 
 export SPKNN_DATASET=${SPKNN_DATASET:-msmarco_v2_splade}
 export SPKNN_QSET=${SPKNN_QSET:-dev}

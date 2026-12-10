@@ -1,3 +1,8 @@
+// sparse_hnsw.h: SPARSE_HNSW, a parallel HNSW index for learned sparse vectors (SPLADE) that ranks by inner product.
+//
+// Two compile-time flags add measurements and cost nothing when off: SPARSE_HNSW_PROFILE (counters and
+// distance record/replay) and SPARSE_HNSW_OUTCOME (what happens to every scored neighbor).
+
 #ifndef SPARSE_HNSW_H
 #define SPARSE_HNSW_H
 
@@ -14,34 +19,38 @@
 #include <cstdint>
 #include <string>
 #include <utility>
+#include <memory>
 #include <mutex>
 
-// SPARSE_HNSW_PROFILE (compile time) adds distance-call / byte counters and distance record/replay.
 #ifdef SPARSE_HNSW_PROFILE
 #include <atomic>
-#include <memory>
+#endif
+#ifdef SPARSE_HNSW_OUTCOME
+#include <array>
+#include <unordered_map>
 #endif
 
 namespace sparse_hnsw {
     using MinPQ = std::priority_queue<std::pair<float, uint32_t>, std::vector<std::pair<float, uint32_t>>,
                                       std::greater<std::pair<float, uint32_t>>>;
 
-    // Per-thread search state, reused across queries so the hot path never allocates.
+    // Per-thread search state. It is reused across queries, so a search does not allocate memory.
     struct SearchScratch {
-        // Visited bitset plus the list of set ids, so clear() costs O(visited), not O(n).
+        // Visited bits, plus the list of visited IDs, so clear() only resets the bits that were set.
         std::vector<uint8_t> visited_bits;
         std::vector<uint32_t> visited_list;
         std::vector<uint32_t> filtered_neighbors;
 
-        // Query scattered into a dense vector: distances become gathers over the doc's indices.
+        // The query as a dense array (scatterQuery), so a distance is a gather.
         std::vector<float> q_dense;
         bool dense_query = false;
+        // A query search with the merge kernel: there is no dense query, but the stops still apply.
+        bool merge_query = false;
 
         std::vector<std::pair<float, uint32_t>> seed_terms;
         std::vector<uint32_t> seed_ids;
 
-        // Max-heap of the patience_k smallest layer-0 distances (front = k-th best), read by the
-        // patience and score-gap stops.
+        // The best patience_k layer-0 distances so far, as a max-heap (front = k-th best), for the early stops.
         std::vector<float> kbest;
         int patience_k = 0;
 
@@ -63,36 +72,44 @@ namespace sparse_hnsw {
         }
 
 #ifdef SPARSE_HNSW_PROFILE
-        // Accumulated across searchLayer calls (never reset by prepare();
-        // callers snapshot-and-diff). bytes = doc-row bytes each distance
-        // call must pull; the query row is resident and not counted.
-        // graph_bytes = the neighbor lists walked, which are memory traffic too
-        // and are NOT part of any distance call.
+        // Counters that add up over searches (prepare() does not reset them). prof_bytes counts the row bytes the
+        // distances read (not the query); prof_graph_bytes counts the neighbor lists read.
         uint64_t prof_ndist = 0;
         uint64_t prof_bytes = 0;
         uint64_t prof_graph_bytes = 0;
 
-        // The beta>1 refine pass re-scores k*beta candidates against the
-        // UNPRUNED matrix using the old merge kernel. It runs in
-        // searchKNNBatch, not searchLayer, and streams different (longer)
-        // rows -- so it is counted apart from the traversal above.
+        // The same for the beta re-scoring on the full rows (in searchKNNBatch), counted apart from the search.
         uint64_t prof_refine_ndist = 0;
         uint64_t prof_refine_bytes = 0;
 
-        // Inline gate and 64 B line counts. lines = distinct row lines touched: every scored row's
-        // lines, plus the line(s) the gate read for each rejected neighbor.
-        uint64_t prof_gate_checks = 0;
-        uint64_t prof_gate_rejects = 0;
+        // Overlap pruning checks and rejections, and the 64 B row lines read: all lines of every scored row, plus the
+        // lines the check read for each rejected neighbor.
+        uint64_t prof_overlap_checks = 0;
+        uint64_t prof_overlap_rejects = 0;
         uint64_t prof_lines = 0;
 
-        // Record/replay, used to measure what share of search time distance()
-        // actually owns (mode=replay). searchLayer is deterministic given the
-        // distance VALUES, so replaying a recorded sequence reproduces the
-        // traversal, the heap operations and the visited set exactly -- while
-        // touching no CSR row at all. The delta is distance()'s true cost.
-        std::vector<float>* record = nullptr; // set: append each computed distance
-        const float* replay = nullptr;        // set: return these instead of computing
+        // Record/replay, to measure how much of the search time goes to distances. Given the same distance values,
+        // the search makes the same moves, so a replay repeats it exactly without reading any row. The time saved
+        // is the cost of the distances.
+        std::vector<float>* record = nullptr; // if set, every computed distance is appended here
+        const float* replay = nullptr;        // if set, distances are read from here instead
         size_t replay_idx = 0;
+        // The same for the overlap pruning decisions (1 = scored), so a replay can skip the slot reads too.
+        std::vector<uint8_t>* overlap_record = nullptr;
+        const uint8_t* overlap_replay = nullptr;
+        size_t overlap_replay_idx = 0;
+#endif
+
+#ifdef SPARSE_HNSW_OUTCOME
+        // For each neighbor scored on layer 0 once the result list is full: its overlap with the query, its flags
+        // (1 added to the candidate list, 2 expanded, 4 returned), how many of its top 16 / 32 terms are query terms
+        // and the rank of its first query term. oc_stats adds up over searches.
+        std::vector<uint32_t> oc_id;
+        std::vector<uint16_t> oc_ov;
+        std::vector<uint8_t> oc_flag, oc_h16, oc_h32, oc_first;
+        std::unordered_map<uint32_t, uint32_t> oc_at; // id -> index in the oc_ vectors
+        std::vector<uint64_t> oc_stats;
+        uint32_t oc_qnnz = 0;
 #endif
 
         void prepare(int max_elements) {
@@ -130,9 +147,8 @@ namespace sparse_hnsw {
         SPARSE_HNSW(int dim, CSRMatrix* data_matrix, int M = 16, int ef_construction = 200, int max_elements = 1000,
                     float alpha = 1.0, int beta = 1);
 
-        // Kept out-of-line in a profile build so `perf report` can attribute
-        // cycles to distance() as its own symbol instead of folding them into
-        // searchLayer. (clang-format off: it would glue the attribute onto each declaration.)
+        // A profile build keeps the distance functions out of line, so perf can report their time separately. The
+        // block is left unformatted because clang-format would put each attribute and declaration on one line.
         // clang-format off
 #ifdef SPARSE_HNSW_PROFILE
         __attribute__((noinline))
@@ -152,19 +168,15 @@ namespace sparse_hnsw {
 #ifdef SPARSE_HNSW_PROFILE
         __attribute__((noinline))
 #endif
-        float distanceQuant(uint32_t p_idx, const std::vector<float>& q_dense,
-                            uint32_t* log_total_nnz = nullptr,
-                            uint32_t* log_unused_nnz = nullptr) const;
+        float distanceQuant(uint32_t p_idx, const std::vector<float>& q_dense) const;
         // clang-format on
 
-        // u8-quantized traversal rows. Default: fixed-size, 64-byte-aligned slots
-        // (no per-call row-offset lookup). slot_size = 0 keeps the packed,
-        // offset-indexed layout (QuantCSR), e.g. for layout A/B runs.
-        static constexpr uint32_t kDefaultSlotSize = 320;
+        // 8-bit rows for the search: fixed-size slots by default, or packed rows with slot_size = 0.
+        static constexpr uint32_t kDefaultSlotSize = 384;
         void enableQuantizedTraversal(uint32_t slot_size = kDefaultSlotSize);
         bool quantized() const { return quantized_; }
         size_t quantizedBytes() const { return quant_.bytes() + qslots_.bytes(); }
-        // Bytes a distance call on quantized row id streams, in either layout.
+        // Bytes that a distance on 8-bit row id reads, in either layout.
         uint32_t quantRowBytes(uint32_t id) const {
             return slotted_ ? QuantSlots::rowBytes(qslots_.row(id)) : quant_.rowBytes(id);
         }
@@ -173,23 +185,21 @@ namespace sparse_hnsw {
         uint32_t slotSize() const { return qslots_.slot_size; }
         uint32_t slotsTopK() const { return qslots_.top_k; }
 
-        // Inline top-k gate. With slots written top-k first (buildRowSlots(size, k)), a row's first k
-        // IDs are its k heaviest terms (in slot line 0 for k <= 30). Once the layer-0 result list is full, a
-        // neighbor is scored only if one of those IDs is a query term. k = 0 (or slots not built
-        // with this k): off.
-        void setInlineGate(int k) {
+        // Dimension overlap pruning with the top k terms. It needs slots built with the same k, which puts each row's
+        // k heaviest terms first (in the slot's first 64 B line for k <= 30). k = 0, or any other k, turns it off.
+        void setOverlapPruning(int k) {
             inline_k_ = k > 0 && qslots_.top_k == static_cast<uint32_t>(k) ? qslots_.top_k : 0;
         }
-        // Rebuilds the existing slots top-k first and turns the gate on (k = 0: dimension order, off).
-        // Needs slots: enableQuantizedTraversal(slot_size > 0) or enableSlottedTraversal.
-        void enableInlineGate(uint32_t k) {
+        // Rebuilds the slots with each row's top k terms first and turns overlap pruning on (k = 0 turns it off).
+        // It needs slots from enableQuantizedTraversal or enableSlottedTraversal.
+        void enableOverlapPruning(uint32_t k) {
             buildRowSlots(qslots_.slot_size, k);
-            setInlineGate(static_cast<int>(k));
+            setOverlapPruning(static_cast<int>(k));
         }
 
-        // Slots vs packed rows when both exist (A/B runs); slots-only builds stay slotted.
+        // Picks slots or packed rows when both exist; a slots-only index always uses slots.
         void setSlottedRows(bool on) { slotted_ = slots_only_ || (on && quantized_ && !qslots_.empty()); }
-        // Slots only, no packed QuantCSR copy.
+        // Builds the 8-bit rows in slots only, with no packed copy.
         void enableSlottedTraversal(uint32_t slot_size) {
             buildRowSlots(slot_size);
             quantized_ = true;
@@ -197,17 +207,31 @@ namespace sparse_hnsw {
             slotted_ = true;
         }
         bool slottedRows() const { return slotted_; }
+        // For comparison: adds a packed copy next to the slots; setSlottedRows(false) switches to it.
+        void buildPackedRows() {
+            quant_.build(*data_matrix_);
+            slots_only_ = false;
+        }
+        // For comparison: searches the fp16 rows even when 8-bit rows exist, which also turns overlap pruning off.
+        void setFp16Rows(bool on) { fp16_rows_ = on; }
         int64_t slotOverflowRows() const { return qslots_.overflow_rows; }
         size_t slotBytes() const { return qslots_.bytes(); }
 
         void buildSeedTable(uint32_t top_k);
         void setSeedParams(int terms, int per_term);
 
+        // Patience stop: the layer-0 search stops after `patience` expansions in a row that improve none of the best
+        // k results (0 turns it off).
         void setPatience(int patience) { patience_ = std::max(0, patience); }
         int patience() const { return patience_; }
-        // Score gap stop: stop before expanding a node scoring below (1 - gamma) x
-        // the k-th best score so far (k x beta when pruned rows are reranked). gamma < 0: off.
+        // Distance-gap stop: the layer-0 search stops before expanding a node that scores below (1 - gamma) times the
+        // k-th best score so far (k * beta when results are re-scored). gamma < 0 turns it off.
         void setStopGap(double gamma) { stop_gap_ = gamma; }
+        // For comparison: computes distances by merging the query's and the row's sorted term lists, as the graph
+        // build does, instead of using the dense query. It reads the fp16 rows. Seeds and stops still apply, but
+        // overlap pruning does not.
+        void setMergeKernel(bool on) { merge_kernel_ = on; }
+        bool mergeKernel() const { return merge_kernel_; }
         bool seedingEnabled() const { return seed_terms_ > 0 && !seed_table_.empty(); }
         size_t seedTableBytes() const { return seed_table_.bytes(); }
         uint32_t seedTableTopK() const { return seed_table_.top_k; }
@@ -227,13 +251,6 @@ namespace sparse_hnsw {
 
         void setBeta(int beta) { beta_ = beta; }
         int getBeta() const { return beta_; }
-#ifdef SPARSE_HNSW_DIST_LOG
-        // Select whether overlap is measured against the matrix traversed by
-        // search (normally alpha-pruned) or the original unpruned matrix.
-        void setDistLogUseOriginalMatrix(bool use_original) { dist_log_use_original_matrix_ = use_original; }
-#endif
-        void setLabelRemapping(std::vector<uint32_t> old_to_new, std::vector<uint32_t> new_to_old);
-        void relabelGroundTruth(std::vector<std::vector<uint32_t>>& groundtruth) const;
         void printInfo() const;
 
 #ifdef SPARSE_HNSW_PROFILE
@@ -242,26 +259,14 @@ namespace sparse_hnsw {
             return searchKNN(query_id, query_matrix, k, ef, scratch);
         }
 
-        void enableAccessProfile();
-        const std::atomic<uint32_t>* nodeHits() const { return node_hits_.get(); }
-        bool accessProfiling() const { return node_hits_ != nullptr; }
-        int elementLevel(uint32_t id) const { return element_levels_[id]; }
-        uint32_t entryPoint() const { return entry_point_; }
-        int maxLevel() const { return max_level_; }
-        uint64_t rowBytesOf(uint32_t id) const {
-            return quantized_ ? static_cast<uint64_t>(quantRowBytes(id))
-                              : static_cast<uint64_t>(data_matrix_->indptr[id + 1] - data_matrix_->indptr[id]) *
-                                    sizeof(IndiceDataPair);
-        }
-
-        // Totals aggregated by searchKNNBatch across its worker scratches.
+        // Totals that searchKNNBatch adds up over all threads.
         uint64_t profNDist() const { return prof_ndist_.load(std::memory_order_relaxed); }
         uint64_t profBytes() const { return prof_bytes_.load(std::memory_order_relaxed); }
         uint64_t profGraphBytes() const { return prof_graph_bytes_.load(std::memory_order_relaxed); }
         uint64_t profRefineNDist() const { return prof_refine_ndist_.load(std::memory_order_relaxed); }
         uint64_t profRefineBytes() const { return prof_refine_bytes_.load(std::memory_order_relaxed); }
-        uint64_t profGateChecks() const { return prof_gate_checks_.load(std::memory_order_relaxed); }
-        uint64_t profGateRejects() const { return prof_gate_rejects_.load(std::memory_order_relaxed); }
+        uint64_t profOverlapChecks() const { return prof_overlap_checks_.load(std::memory_order_relaxed); }
+        uint64_t profOverlapRejects() const { return prof_overlap_rejects_.load(std::memory_order_relaxed); }
         uint64_t profLines() const { return prof_lines_.load(std::memory_order_relaxed); }
         void profReset() const {
             prof_ndist_.store(0);
@@ -269,10 +274,30 @@ namespace sparse_hnsw {
             prof_graph_bytes_.store(0);
             prof_refine_ndist_.store(0);
             prof_refine_bytes_.store(0);
-            prof_gate_checks_.store(0);
-            prof_gate_rejects_.store(0);
+            prof_overlap_checks_.store(0);
+            prof_overlap_rejects_.store(0);
             prof_lines_.store(0);
         }
+#endif
+
+#ifdef SPARSE_HNSW_OUTCOME
+        // Totals since the last call, which resets them. Checked neighbors fall into 4 classes: 0 not added,
+        // 1 added but never expanded, 2 expanded, 3 returned. The layout:
+        //   [0..3]    distance calls on 8-bit rows, the row lines they read, overlap checks and rejections
+        //   [4..]     per class: its count, then its count with overlap <= T% of the query terms, for each kIdealT
+        //   kOcTop    layer-0 expansions, then per class: counts by query terms among the top 16 (0..16) and the
+        //             top 32 (0..32) terms
+        //   kOcHist   layer-0 distance calls by terms shared with the query (0..kOcHistMax, the last bin includes
+        //             more), first on the full rows, then on the rows the search reads
+        //   kOcFirst  per class: counts by the rank (0..31) of the first query term among the top 32 terms
+        //             (32 = none); overlap pruning with K keeps exactly the ranks below K
+        static constexpr std::array<int, 8> kIdealT{0, 2, 5, 10, 15, 20, 25, 30};
+        static constexpr size_t kOcTop = 4 + 4 * (1 + kIdealT.size());
+        static constexpr size_t kOcHist = kOcTop + 1 + 4 * (17 + 33);
+        static constexpr uint32_t kOcHistMax = 255;
+        static constexpr size_t kOcFirst = kOcHist + 2 * (kOcHistMax + 1);
+        static constexpr size_t kOcStats = kOcFirst + 4 * 33;
+        std::vector<uint64_t> outcomeStats() const;
 #endif
 
     private:
@@ -292,33 +317,39 @@ namespace sparse_hnsw {
         std::vector<uint32_t> neighbor_list_offsets_; // per-node start offset into neighbor_lists_
         std::vector<int> element_levels_;
 
-        // Scratch reused across the serial insertion path.
+        // Scratch for inserts done one at a time (addPoint and the first node).
         SearchScratch insert_scratch_;
 
-        // u8 copy of the data matrix for traversal: packed rows (QuantCSR) ...
+        // 8-bit copies of the rows for the search: packed (quant_) or in slots (qslots_, the default).
         QuantCSR quant_;
         bool quantized_ = false;
 
-        // ... or fixed-size slots (QuantSlots, the default). slots_only_: no packed copy exists.
         QuantSlots qslots_;
         bool slotted_ = false;
-        bool slots_only_ = false;
+        bool slots_only_ = false; // no packed copy exists
 
-        // Inverted seeds (setSeedParams) and the layer-0 stops (setPatience, setStopGap).
+        // Seed and stop settings (setSeedParams, setPatience, setStopGap).
         InvertedSeedTable seed_table_;
         int seed_terms_ = 0;
         int seed_per_term_ = 1;
         int patience_ = 0;
         double stop_gap_ = -1.0;
-#ifdef SPARSE_HNSW_DIST_LOG
-        bool dist_log_use_original_matrix_ = false;
+        bool merge_kernel_ = false; // setMergeKernel
+        bool fp16_rows_ = false;    // setFp16Rows
+#ifdef SPARSE_HNSW_OUTCOME
+        mutable std::mutex oc_mu_;
+        mutable std::vector<uint64_t> oc_tot_ = std::vector<uint64_t>(kOcStats, 0);
+        uint32_t overlapOf(uint32_t id, const SearchScratch& s, const CSRMatrix& m) const;
+        uint32_t rowLines(uint32_t id) const;
+        void topHits(uint32_t id, const SearchScratch& s, uint8_t& h16, uint8_t& h32, uint8_t& first) const;
+        void outcomeClose(SearchScratch& s, std::priority_queue<std::pair<float, uint32_t>> top) const;
 #endif
 
-        // Parallel build: one mutex per element for its neighbor lists, one for entry_point_ / max_level_.
+        // Parallel build: one lock per node for its neighbor lists, and one for entry_point_ and max_level_.
         mutable std::vector<std::mutex> link_locks_;
         std::mutex global_lock_;
 
-        uint32_t inline_k_ = 0; // setInlineGate
+        uint32_t inline_k_ = 0; // setOverlapPruning
         bool inlinePasses(uint32_t id, const float* q) const;
 
 #ifdef SPARSE_HNSW_PROFILE
@@ -327,17 +358,16 @@ namespace sparse_hnsw {
         mutable std::atomic<uint64_t> prof_graph_bytes_{0};
         mutable std::atomic<uint64_t> prof_refine_ndist_{0};
         mutable std::atomic<uint64_t> prof_refine_bytes_{0};
-        mutable std::atomic<uint64_t> prof_gate_checks_{0};
-        mutable std::atomic<uint64_t> prof_gate_rejects_{0};
+        mutable std::atomic<uint64_t> prof_overlap_checks_{0};
+        mutable std::atomic<uint64_t> prof_overlap_rejects_{0};
         mutable std::atomic<uint64_t> prof_lines_{0};
-        mutable std::unique_ptr<std::atomic<uint32_t>[]> node_hits_;
 
-        // 64 B lines spanned by n bytes at p.
+        // Number of 64 B lines that n bytes at p span.
         static uint64_t profSpan(const void* p, uint64_t n) {
             const uintptr_t a = reinterpret_cast<uintptr_t>(p);
             return n ? ((a + n - 1) >> 6) - (a >> 6) + 1 : 1;
         }
-        // Lines a distance call on traversal row id touches; an overflowed slot adds its slot line.
+        // Lines a distance on row id reads; an overflowed row also counts its slot's line.
         uint64_t profRowLines(uint32_t id, bool quant) const {
             if (!quant) {
                 const int64_t s = data_matrix_->indptr[id];
@@ -348,8 +378,8 @@ namespace sparse_hnsw {
             const uint8_t* p = qslots_.row(id);
             return profSpan(p, QuantSlots::rowBytes(p)) + (p != qslots_.base + size_t(id) * qslots_.slot_size);
         }
-        // Lines inlinePasses reads: the header and the first inline_k_ IDs (+ the slot line if overflowed).
-        uint64_t profGateLines(uint32_t id) const {
+        // Lines the overlap check reads: the header and the first inline_k_ IDs (plus the slot's line if overflowed).
+        uint64_t profOverlapLines(uint32_t id) const {
             const uint8_t* p = qslots_.row(id);
             uint16_t n;
             std::memcpy(&n, p, sizeof(n));
@@ -390,10 +420,6 @@ namespace sparse_hnsw {
             return d;
         }
 #endif
-
-        // Label remapping after a node reordering (setLabelRemapping); empty = identity.
-        std::vector<uint32_t> old_to_new_labels_;
-        std::vector<uint32_t> new_to_old_labels_;
 
         float alpha_;
         int beta_;

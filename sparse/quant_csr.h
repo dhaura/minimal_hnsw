@@ -1,3 +1,9 @@
+// quant_csr.h: 8-bit copies of the document rows, which the search reads instead of the fp16 matrix.
+//
+// Each row is [u16 n][fp16 scale][n x u16 term ID][n x u8 code], where scale is the row's largest weight / 255 and
+// code = round(weight / scale), so weights must not be negative. QuantCSR stores the rows back to back, so finding a
+// row needs an offset lookup. QuantSlots gives every row a fixed 64 B-aligned slot instead.
+
 #pragma once
 #ifndef QUANT_CSR_H_
 #define QUANT_CSR_H_
@@ -12,13 +18,10 @@
 #include <iostream>
 #include <vector>
 
-// u8 traversal rows. Row = [u16 n][fp16 scale][n x u16 idx][n x u8 code], with scale = max weight / 255
-// and code = round(weight / scale); weights must be non-negative. QuantCSR packs rows back to back
-// (row_off lookup per call); QuantSlots gives each row a fixed 64 B-aligned slot.
 namespace sparse_hnsw {
     struct QuantCSR {
         std::vector<uint8_t> blob;
-        std::vector<int64_t> row_off; // nrow+1 byte offsets into blob
+        std::vector<int64_t> row_off; // where each row starts in blob (nrow + 1 entries)
         int64_t nrow{0}, ncol{0}, nnz{0};
 
         static constexpr uint32_t kHeader = 4; // u16 count + fp16 scale
@@ -27,21 +30,20 @@ namespace sparse_hnsw {
 
         size_t bytes() const { return blob.size() + row_off.size() * sizeof(int64_t); }
 
-        // Bytes a distance call on this row streams (header + payload + padding).
+        // Bytes that a distance on row r reads, padding included.
         uint32_t rowBytes(uint32_t r) const { return static_cast<uint32_t>(row_off[r + 1] - row_off[r]); }
 
         void build(const CSRMatrix &m);
 
-        // Bytes row r of m occupies (header + 3 B per entry, padded to 4).
+        // Size of row r: the header plus 3 B per entry, rounded up to 4 B.
         static int64_t rowSize(const CSRMatrix &m, int64_t r) {
             const int64_t sz = static_cast<int64_t>(kHeader) + 3 * (m.indptr[r + 1] - m.indptr[r]);
             return (sz + 3) & ~static_cast<int64_t>(3);
         }
 
-        // Quantize row r of m into p; returns the number of negative entries.
-        // top_k > 0: the row's top_k heaviest entries (ties in dimension order) come first,
-        // then the rest, each block in dimension order, so its first top_k IDs are its top-K
-        // terms. The distance kernel ignores the order.
+        // Writes row r of m to p and returns its number of negative entries. With top_k > 0, the row's top_k
+        // heaviest entries come first and the rest follow, each part in ID order, so the first top_k IDs are the
+        // row's top terms. The distance does not depend on the order.
         static int64_t writeRow(const CSRMatrix &m, int64_t r, uint8_t *p, uint32_t top_k = 0);
     };
 
@@ -50,12 +52,11 @@ namespace sparse_hnsw {
         ncol = m.ncol;
         nnz = m.nnz;
 
-        // Pass 1: per-row byte size, padded to 4 so the NEXT row's u16 index
-        // array is still 2-byte aligned.
+        // First pass: the size of every row. Rounding up to 4 B keeps the next row's 16-bit IDs aligned.
         row_off.assign(static_cast<size_t>(nrow) + 1, 0);
         for (int64_t r = 0; r < nrow; ++r) {
             const int64_t n = m.indptr[r + 1] - m.indptr[r];
-            // 65535 is reserved: it marks an overflowed QuantSlots slot.
+            // 65535 is reserved to mark an overflowed slot in QuantSlots.
             if (n >= 65535) {
                 std::cerr << "QuantCSR: row " << r << " has " << n
                           << " entries, which does not fit the u16 row header (max 65534)." << std::endl;
@@ -68,7 +69,7 @@ namespace sparse_hnsw {
         }
         blob.assign(static_cast<size_t>(row_off[nrow]), 0);
 
-        // Pass 2: quantize.
+        // Second pass: write the rows.
         int64_t neg_entries = 0;
 #pragma omp parallel for schedule(static) reduction(+ : neg_entries)
         for (int64_t r = 0; r < nrow; ++r) {
@@ -110,7 +111,7 @@ namespace sparse_hnsw {
             std::stable_sort(ord.begin(), ord.end(), [&](uint32_t a, uint32_t b) {
                 return static_cast<float>(m.indices_data[s + a].data) > static_cast<float>(m.indices_data[s + b].data);
             });
-            std::sort(ord.begin(), ord.begin() + top_k); // positions in the row = dimension order
+            std::sort(ord.begin(), ord.begin() + top_k); // each part back in ID order
             std::sort(ord.begin() + top_k, ord.end());
         }
         for (uint32_t i = 0; i < n; ++i) {
@@ -122,14 +123,13 @@ namespace sparse_hnsw {
         return neg;
     }
 
-    // Fixed-size quantized rows: row r starts at base + r * slot_size, so a
-    // distance call needs no row_off lookup. Slots are 64-byte aligned. A row
-    // longer than a slot stores kOverflow in its count and, at byte 8, its
-    // offset into this struct's own overflow blob (one extra, dependent read).
+    // Quantized rows in fixed-size, 64 B-aligned slots. Row r starts at base + r * slot_size, so finding it needs no
+    // lookup. A row too long for its slot goes to the overflow blob, and the slot holds kOverflow as its count and
+    // the row's offset in the blob at byte 8.
     struct QuantSlots {
         static constexpr uint16_t kOverflow = 0xFFFF;
         uint32_t slot_size{0};
-        uint32_t top_k{0}; // rows written top-K first (QuantCSR::writeRow); 0 = dimension order
+        uint32_t top_k{0}; // > 0: each row's top_k terms come first; 0: ID order
         int64_t overflow_rows{0};
         std::vector<uint8_t> storage;
         std::vector<uint8_t> overflow;
@@ -138,7 +138,7 @@ namespace sparse_hnsw {
         bool empty() const { return base == nullptr; }
         size_t bytes() const { return storage.size() + overflow.size(); }
 
-        // Quantize m straight into slots (no QuantCSR copy is ever allocated).
+        // Writes m straight into the slots, with no QuantCSR copy in between.
         void build(const CSRMatrix &m, uint32_t size_bytes, uint32_t k = 0) {
             top_k = k;
             if (size_bytes < 64 || size_bytes % 64 != 0) {
@@ -183,14 +183,14 @@ namespace sparse_hnsw {
             }
         }
 
-        // Bytes the row at p occupies (header + 3 B per entry, padded to 4).
+        // Size of the row at p, as in QuantCSR::rowSize.
         static uint32_t rowBytes(const uint8_t *p) {
             uint16_t n;
             std::memcpy(&n, p, sizeof(n));
             return (QuantCSR::kHeader + 3u * n + 3u) & ~3u;
         }
 
-        // Row r; an overflowed slot is followed into the overflow blob.
+        // Returns row r, following an overflowed slot into the overflow blob.
         const uint8_t *row(uint32_t r) const {
             const uint8_t *s = base + static_cast<size_t>(r) * slot_size;
             uint16_t n;

@@ -1,3 +1,6 @@
+// bench_common.h: helpers shared by the benchmark drivers. They read the ground truth, score recall and reciprocal
+// rank, time repeated runs and append result rows to the CSV.
+
 #ifndef SPARSE_BENCH_COMMON_H
 #define SPARSE_BENCH_COMMON_H
 
@@ -18,7 +21,7 @@
 
 namespace bench {
 
-    // BigANN-style ground truth: uint32 n, uint32 d, then n*d uint32 ids.
+    // Ground truth in the big-ann format: uint32 n, uint32 d, then n x d uint32 IDs.
     inline void get_gt(const std::string &gt_path, std::vector<uint32_t> &I, uint32_t &n, uint32_t &d) {
         std::ifstream infile(gt_path, std::ios::binary);
         if (infile.fail()) {
@@ -32,7 +35,7 @@ namespace bench {
         infile.close();
     }
 
-    // Recall@k as |pred ∩ gt| / (num_queries * k), in [0, 1].
+    // Recall@k: the share of the true top-k neighbors that the search returned, over all queries.
     inline double calculate_recall(const std::vector<uint32_t> &predicted_labels, const std::vector<uint32_t> &I,
                                    uint32_t k, uint32_t num_queries) {
         uint64_t total_hits = 0;
@@ -46,8 +49,7 @@ namespace bench {
         return static_cast<double>(total_hits) / (static_cast<double>(num_queries) * k);
     }
 
-    // Mean reciprocal rank of the first predicted id that is in the exact-NN
-    // ground truth.
+    // Mean reciprocal rank of the first returned ID that is among the true top-k.
     inline double calculate_rr(const std::vector<uint32_t> &predicted_labels, const std::vector<uint32_t> &I,
                                uint32_t k, uint32_t num_queries) {
         double rr = 0.0;
@@ -64,7 +66,7 @@ namespace bench {
         return rr / num_queries;
     }
 
-    // Peak resident set size of this process, in GB. ru_maxrss is KiB on Linux.
+    // Peak memory of this process in GB. Linux reports ru_maxrss in KiB.
     inline double peakRssGb() {
         struct rusage ru;
         getrusage(RUSAGE_SELF, &ru);
@@ -88,8 +90,8 @@ namespace bench {
         return os.str();
     }
 
-    // Appends one row to the shared sweep CSV, writing the header on first use. Analysis and playground
-    // scripts read these columns by name: add new columns only at the end.
+    // Appends one row to the results CSV, and writes the header first if the file is new. The analysis scripts read
+    // the columns by name, so add new columns only at the end.
     inline void appendRow(const std::string &csv_path, const std::string &model, const std::string &params, int threads,
                           double recall, double rr, double index_sec, double load_sec, double convert_sec,
                           const std::vector<double> &search_times, uint32_t num_queries, uint32_t k,
@@ -126,7 +128,7 @@ namespace bench {
             << load_sec << "," << std::setprecision(4) << convert_sec << "," << std::setprecision(6) << med << ","
             << "\"" << joinTimes(search_times) << "\"," << std::setprecision(6) << amortized_us << ","
             << std::setprecision(2) << qps << ","
-            << "," // LatencyUsSingleThread: unset
+            << "," // LatencyUsSingleThread, left empty
             << std::setprecision(2) << peakRssGb() << "," << index_bytes << "," << num_queries << "," << k << ","
             << (results_ordered ? "True" : "False") << "," << host << "," << (job ? job : "") << "\n";
         csv.flush();
@@ -155,7 +157,7 @@ namespace bench {
         return times;
     }
 
-    // Parses "10,20,50" into a vector.
+    // Parses a comma-separated list such as "10,20,50".
     template <typename T> inline std::vector<T> parseList(const std::string &s, T (*conv)(const std::string &)) {
         std::vector<T> out;
         size_t start = 0;

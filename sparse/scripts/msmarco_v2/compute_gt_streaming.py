@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Exact max-inner-product ground truth for big-ann CSR datasets, streamed.
+"""Compute the exact maximum-inner-product ground truth for a large CSR dataset, reading the base in blocks.
 
-Same inputs, same output layout as compute_gt.py:
+It takes the same inputs and writes the same layout as data_prep/compute_gt.py:
     uint32 nq, uint32 k, uint32 ids[nq*k], float32 dists[nq*k]
-Row ids refer to row order in the base .csr, which is the label order the demo
-drivers assign at insertion time.
+but never loads the whole base at once, which matters for msmarco_v2 (138 million rows). Worker processes score
+blocks of --block-rows base rows against all queries, and the running top k is merged block by block (ties go to the
+lower doc id, as in compute_gt.py). The ids are row numbers in the base .csr, which are also the labels the drivers
+give the rows when they insert them.
 
-Usage (needs `module load python` on Perlmutter):
+Usage (on Perlmutter, after module load python):
     python3 compute_gt_streaming.py --base base_v2_splade.csr \
         --queries queries.dev.csr --out base_v2_splade.dev.gt \
         --k 10 --workers 32 --block-rows 250000

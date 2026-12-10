@@ -1,0 +1,14 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{MS MARCO v1} & \multicolumn{3}{c}{NQ} \\
+Recall@10 & 0.92 & 0.95 & 0.99 & 0.92 & 0.95 & 0.99 \\
+\midrule
+SS-HC & 123k & 92k & 35k & 87k & 64k & 17k \\
+SD-HC & 182k (1.48$\times$) & 125k (1.37$\times$) & 48k (1.36$\times$) & 101k (1.17$\times$) & 68k (1.06$\times$) & 18k (1.08$\times$) \\
+SD-QC & 226k (1.84$\times$) & 153k (1.67$\times$) & 56k (1.59$\times$) & 143k (1.65$\times$) & 95k (1.48$\times$) & 23k (1.38$\times$) \\
+SD-QF & 351k (2.86$\times$) & 265k (2.89$\times$) & 96k (2.73$\times$) & 181k (2.09$\times$) & 125k (1.94$\times$) & 31k (1.85$\times$) \\
+SD-QF-P & 367k (2.98$\times$) & 313k (3.42$\times$) & 101k (2.86$\times$) & 216k (2.49$\times$) & 147k (2.28$\times$) & 33k (1.98$\times$) \\
+\bottomrule
+\end{tabular}
+% QPS (64 threads) and speedup over SS-HC at matched recall, no early stop.
+% dagger: recall below the rung's lowest reached point; value = QPS at that point.

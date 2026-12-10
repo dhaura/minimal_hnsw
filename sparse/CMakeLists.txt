@@ -1,35 +1,30 @@
-# Create library for HNSW
+# The index as a library, and its two drivers:
+#   sparse_hnsw_demo   one build, one search point (main.cpp)
+#   sparse_hnsw_sweep  one build, then a sweep over ef, beta, seeds, stop rules and layouts (sweep_main.cpp)
 add_library(sparse_hnsw_lib sparse_hnsw.cpp sparse_hnsw.h)
-
-# Create executables
 add_executable(sparse_hnsw_demo main.cpp)
 add_executable(sparse_hnsw_sweep sweep_main.cpp)
-add_executable(sparse_decouple_sweep decouple_main.cpp)
-
-# Link the library to the executable
 target_link_libraries(sparse_hnsw_demo sparse_hnsw_lib)
 target_link_libraries(sparse_hnsw_sweep sparse_hnsw_lib)
-target_link_libraries(sparse_decouple_sweep sparse_hnsw_lib)
-target_include_directories(sparse_decouple_sweep PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-set_target_properties(sparse_decouple_sweep PROPERTIES
-    CXX_STANDARD 17
-    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-# Link OpenMP for parallelization
 find_package(OpenMP)
 if(OpenMP_CXX_FOUND)
     target_link_libraries(sparse_hnsw_lib PUBLIC OpenMP::OpenMP_CXX)
     target_link_libraries(sparse_hnsw_demo OpenMP::OpenMP_CXX)
     target_link_libraries(sparse_hnsw_sweep OpenMP::OpenMP_CXX)
-    target_link_libraries(sparse_decouple_sweep OpenMP::OpenMP_CXX)
 endif()
 
 # ---- Baselines (drivers in baselines/; their source repos stay out of git) ----
-# grassRMA: header-only, needs the GrassRMA repo cloned at sparse/GrassRMA.
-add_executable(grassRMA_demo baselines/grassRMA_main.cpp)
-target_include_directories(grassRMA_demo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-if(OpenMP_CXX_FOUND)
-    target_link_libraries(grassRMA_demo OpenMP::OpenMP_CXX)
+# grassRMA: header-only, built only when baselines/fetch_baselines.sh has cloned it to sparse/GrassRMA.
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/GrassRMA/hnswlib/hnswlib.h)
+    add_executable(grassRMA_demo baselines/grassRMA_main.cpp)
+    target_include_directories(grassRMA_demo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    if(OpenMP_CXX_FOUND)
+        target_link_libraries(grassRMA_demo OpenMP::OpenMP_CXX)
+    endif()
+    set_target_properties(grassRMA_demo PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+else()
+    message(STATUS "GrassRMA not cloned under sparse/GrassRMA: skipping grassRMA_demo")
 endif()
 
 # ---- Optional SINDI (vsag) benchmark ----
@@ -72,27 +67,19 @@ else()
     message(STATUS "vsag not installed under sparse/vsag/install: skipping sindi_demo")
 endif()
 
-# ---- Profiling ladder (see profiling/PROFILING_GUIDE.md) ----
+# ---- Measurement tools behind the experiment figures ----
+# Each instrumented target compiles its own copy of sparse_hnsw.cpp with a flag, so the plain library pays nothing.
+#   bench_distance             distance kernels alone on random rows (fig_kernels)
+#   sparse_profile             SPARSE_HNSW_PROFILE: call/byte counters and distance record/replay (fig_time_split)
+#   sparse_hnsw_sweep_outcome  SPARSE_HNSW_OUTCOME: the sweep, plus what happens to every scored layer-0 neighbor,
+#                              written to <csv>.outcome.csv (fig_motivation)
 add_executable(bench_distance profiling/bench_distance.cpp)
-add_executable(bench_scale profiling/bench_scale.cpp)
 add_executable(sparse_profile profiling/profile_search.cpp sparse_hnsw.cpp)
 target_compile_definitions(sparse_profile PRIVATE SPARSE_HNSW_PROFILE)
+add_executable(sparse_hnsw_sweep_outcome sweep_main.cpp sparse_hnsw.cpp)
+target_compile_definitions(sparse_hnsw_sweep_outcome PRIVATE SPARSE_HNSW_OUTCOME)
 
-# Recall-loss decomposition across ef, sharing one index build. Needs its own
-# copy of sparse_hnsw.cpp because the counters are behind SPARSE_HNSW_PROFILE.
-add_executable(sparse_diag_sweep diag_sweep_main.cpp sparse_hnsw.cpp)
-target_compile_definitions(sparse_diag_sweep PRIVATE SPARSE_HNSW_PROFILE)
-
-# Per-node access-frequency profile.
-add_executable(sparse_access_profile access_profile_main.cpp sparse_hnsw.cpp)
-target_compile_definitions(sparse_access_profile PRIVATE SPARSE_HNSW_PROFILE)
-
-# Per-distance-call overlap/candidate-insertion log to CSV.
-add_executable(sparse_hnsw_demo_distlog main.cpp sparse_hnsw.cpp)
-target_compile_definitions(sparse_hnsw_demo_distlog PRIVATE SPARSE_HNSW_DIST_LOG)
-
-foreach(tgt bench_distance bench_scale sparse_profile sparse_diag_sweep sparse_access_profile
-            sparse_hnsw_demo_distlog)
+foreach(tgt bench_distance sparse_profile sparse_hnsw_sweep_outcome)
     target_include_directories(${tgt} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     # -gdwarf-4, not plain -g: GCC 13 defaults to DWARF 5, which the RHEL 8
     # binutils `as` on Grace rejects with "unrecognized option '--gdwarf-5'".
@@ -110,22 +97,19 @@ endforeach()
 option(ENABLE_PERF "Build with perf-friendly flags (symbols + frame pointers)" OFF)
 
 if(ENABLE_PERF)
-    foreach(tgt sparse_hnsw_lib sparse_hnsw_demo grassRMA_demo)
+    set(_perf_targets sparse_hnsw_lib sparse_hnsw_demo)
+    if(TARGET grassRMA_demo)
+        list(APPEND _perf_targets grassRMA_demo)
+    endif()
+    foreach(tgt ${_perf_targets})
         # Keep debug symbols even in Release; good stacks for perf.
         # -gdwarf-4 for the same binutils reason as the profiling targets above.
         target_compile_options(${tgt} PRIVATE -gdwarf-4 -fno-omit-frame-pointer)
         target_link_options(${tgt} PRIVATE -gdwarf-4)
     endforeach()
 
-    # Optional: if you use Release, ensure optimization still happens
-    # (CMake already sets -O3/-O2 depending on your toolchain)
 endif()
 
-# Set output directory
 set_target_properties(sparse_hnsw_demo sparse_hnsw_sweep PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
-)
-
-set_target_properties(grassRMA_demo PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
 )

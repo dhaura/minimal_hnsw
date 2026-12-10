@@ -11,7 +11,7 @@
 
 # Seismic on msmarco_v2 SPLADE++ ED (138.4M passages), at the msmarco_full
 # optimum: n_postings=6000 summary_energy=0.8 centroid_fraction=0.4, which
-# reached 99.90% recall@10 there (job 57842801).
+# reached 99.90% recall@10 there.
 #
 #   sbatch run_seismic_v2_perlmutter.sh
 
@@ -20,7 +20,7 @@ BASELINES=${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}/sparse/bas
 cd "$BASELINES/seismic"
 mkdir -p logs
 
-module load python/3.11-24.1.0
+module load python/3.13-26.11.0 2>/dev/null || true
 
 # bench_env resolves every path from these two.
 export SPKNN_DATASET=${SPKNN_DATASET:-msmarco_v2_splade}

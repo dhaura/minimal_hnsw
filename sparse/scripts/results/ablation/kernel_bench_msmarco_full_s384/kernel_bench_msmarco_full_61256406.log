@@ -1,0 +1,957 @@
+########## 1. working-set sweep (1000,4000,16000,64000,250000,1000000,0 rows) ##########
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 1000 rows = 0.3 MB
+
+floor-alu                    26.4 ns/call      9.15 GB/s   (0.03 s)
+floor-mem                    18.0 ns/call     14.03 GB/s   (0.02 s)
+dense-fp16                   38.2 ns/call      6.62 GB/s   (0.04 s)
+dense-fp16-pf                40.8 ns/call      6.20 GB/s   (0.04 s)
+merge                       231.1 ns/call      1.09 GB/s   (0.23 s)
+packed                       37.1 ns/call      5.27 GB/s   (0.04 s)
+slots                        35.9 ns/call      5.43 GB/s   (0.04 s)
+gate8                         7.3 ns/call      8.80 GB/s   (0.01 s)
+inline8                       8.2 ns/call      8.81 GB/s   (0.01 s)
+gate8                    pass rate 4.1% (query 0)
+gate16                       12.4 ns/call      5.16 GB/s   (0.01 s)
+inline16                     15.1 ns/call      5.47 GB/s   (0.02 s)
+gate16                   pass rate 9.1% (query 0)
+
+avg bytes/call: cold=253 hot=242  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+working set: 4000 rows = 1.0 MB
+
+floor-alu                    28.7 ns/call      8.74 GB/s   (0.03 s)
+floor-mem                    20.9 ns/call     11.88 GB/s   (0.02 s)
+dense-fp16                   46.0 ns/call      5.40 GB/s   (0.05 s)
+dense-fp16-pf                43.3 ns/call      5.75 GB/s   (0.04 s)
+merge                       236.4 ns/call      1.05 GB/s   (0.24 s)
+packed                       43.9 ns/call      4.38 GB/s   (0.04 s)
+slots                        42.2 ns/call      4.56 GB/s   (0.04 s)
+gate8                         8.4 ns/call      7.59 GB/s   (0.01 s)
+inline8                       9.2 ns/call      7.65 GB/s   (0.01 s)
+gate8                    pass rate 3.1% (query 0)
+gate16                       14.6 ns/call      4.37 GB/s   (0.01 s)
+inline16                     18.6 ns/call      4.35 GB/s   (0.02 s)
+gate16                   pass rate 8.3% (query 0)
+
+avg bytes/call: cold=249 hot=251  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+working set: 16000 rows = 4.0 MB
+
+floor-alu                    24.3 ns/call      9.02 GB/s   (0.02 s)
+floor-mem                    24.8 ns/call     10.07 GB/s   (0.02 s)
+dense-fp16                   53.7 ns/call      4.64 GB/s   (0.05 s)
+dense-fp16-pf                47.6 ns/call      5.24 GB/s   (0.05 s)
+merge                       245.9 ns/call      1.01 GB/s   (0.25 s)
+packed                       52.6 ns/call      3.66 GB/s   (0.05 s)
+slots                        44.9 ns/call      4.29 GB/s   (0.04 s)
+gate8                        11.1 ns/call      5.74 GB/s   (0.01 s)
+inline8                      12.1 ns/call      5.89 GB/s   (0.01 s)
+gate8                    pass rate 4.0% (query 0)
+gate16                       20.4 ns/call      3.14 GB/s   (0.02 s)
+inline16                     23.9 ns/call      3.39 GB/s   (0.02 s)
+gate16                   pass rate 8.9% (query 0)
+
+avg bytes/call: cold=249 hot=219  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+working set: 64000 rows = 16.1 MB
+
+floor-alu                    26.4 ns/call      8.95 GB/s   (0.03 s)
+floor-mem                    27.3 ns/call      9.21 GB/s   (0.03 s)
+dense-fp16                   58.4 ns/call      4.30 GB/s   (0.06 s)
+dense-fp16-pf                50.4 ns/call      4.99 GB/s   (0.05 s)
+merge                       252.4 ns/call      1.00 GB/s   (0.25 s)
+packed                       60.1 ns/call      3.23 GB/s   (0.06 s)
+slots                        49.2 ns/call      3.94 GB/s   (0.05 s)
+gate8                        11.7 ns/call      5.46 GB/s   (0.01 s)
+inline8                      12.8 ns/call      5.56 GB/s   (0.01 s)
+gate8                    pass rate 3.7% (query 0)
+gate16                       21.9 ns/call      2.92 GB/s   (0.02 s)
+inline16                     25.4 ns/call      3.17 GB/s   (0.03 s)
+gate16                   pass rate 8.7% (query 0)
+
+avg bytes/call: cold=251 hot=236  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+working set: 250000 rows = 61.4 MB
+
+floor-alu                    29.9 ns/call      8.84 GB/s   (0.03 s)
+floor-mem                    47.4 ns/call      5.18 GB/s   (0.05 s)
+dense-fp16                  113.3 ns/call      2.17 GB/s   (0.11 s)
+dense-fp16-pf                88.9 ns/call      2.76 GB/s   (0.09 s)
+merge                       289.5 ns/call      0.85 GB/s   (0.29 s)
+packed                      100.7 ns/call      1.88 GB/s   (0.10 s)
+slots                       102.2 ns/call      1.86 GB/s   (0.10 s)
+gate8                        18.4 ns/call      3.47 GB/s   (0.02 s)
+inline8                      20.7 ns/call      3.38 GB/s   (0.02 s)
+gate8                    pass rate 3.4% (query 0)
+gate16                       31.6 ns/call      2.03 GB/s   (0.03 s)
+inline16                     41.7 ns/call      1.87 GB/s   (0.04 s)
+gate16                   pass rate 7.5% (query 0)
+
+avg bytes/call: cold=245 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+working set: 1000000 rows = 247.2 MB
+
+floor-alu                    28.9 ns/call      8.72 GB/s   (0.03 s)
+floor-mem                    74.0 ns/call      3.34 GB/s   (0.07 s)
+dense-fp16                  167.0 ns/call      1.48 GB/s   (0.17 s)
+dense-fp16-pf               116.1 ns/call      2.13 GB/s   (0.12 s)
+merge                       333.0 ns/call      0.74 GB/s   (0.33 s)
+packed                      151.9 ns/call      1.26 GB/s   (0.15 s)
+slots                       125.9 ns/call      1.52 GB/s   (0.13 s)
+gate8                        39.9 ns/call      1.61 GB/s   (0.04 s)
+inline8                      42.4 ns/call      1.65 GB/s   (0.04 s)
+gate8                    pass rate 3.3% (query 0)
+gate16                       76.4 ns/call      0.84 GB/s   (0.08 s)
+inline16                     83.7 ns/call      0.92 GB/s   (0.08 s)
+gate16                   pass rate 7.1% (query 0)
+
+avg bytes/call: cold=247 hot=252  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+working set: 8841823 rows = 2195.4 MB
+
+floor-alu                    29.0 ns/call      8.73 GB/s   (0.03 s)
+floor-mem                    93.5 ns/call      2.66 GB/s   (0.09 s)
+dense-fp16                  219.1 ns/call      1.13 GB/s   (0.22 s)
+dense-fp16-pf               122.6 ns/call      2.03 GB/s   (0.12 s)
+merge                       401.4 ns/call      0.62 GB/s   (0.40 s)
+packed                      207.9 ns/call      0.92 GB/s   (0.21 s)
+slots                       133.5 ns/call      1.44 GB/s   (0.13 s)
+gate8                        48.8 ns/call      1.31 GB/s   (0.05 s)
+inline8                      50.7 ns/call      1.38 GB/s   (0.05 s)
+gate8                    pass rate 3.3% (query 0)
+gate16                       94.8 ns/call      0.67 GB/s   (0.09 s)
+inline16                    101.1 ns/call      0.77 GB/s   (0.10 s)
+gate16                   pass rate 7.6% (query 0)
+
+avg bytes/call: cold=248 hot=254  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+########## 2. whole base, 3 reps ##########
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+--- rep 1/3 ---
+floor-alu                    29.3 ns/call      9.01 GB/s   (0.06 s)
+floor-mem                    96.2 ns/call      2.58 GB/s   (0.19 s)
+dense-fp16                  219.5 ns/call      1.13 GB/s   (0.44 s)
+dense-fp16-pf               123.1 ns/call      2.02 GB/s   (0.25 s)
+merge                       402.0 ns/call      0.62 GB/s   (0.80 s)
+packed                      209.4 ns/call      0.92 GB/s   (0.42 s)
+slots                       133.7 ns/call      1.43 GB/s   (0.27 s)
+gate8                        49.0 ns/call      1.31 GB/s   (0.10 s)
+inline8                      51.0 ns/call      1.37 GB/s   (0.10 s)
+gate8                    pass rate 3.3% (query 0)
+gate16                       95.1 ns/call      0.67 GB/s   (0.19 s)
+inline16                    101.5 ns/call      0.77 GB/s   (0.20 s)
+gate16                   pass rate 7.6% (query 0)
+--- rep 2/3 ---
+floor-alu                    29.3 ns/call      9.02 GB/s   (0.06 s)
+floor-mem                    95.0 ns/call      2.61 GB/s   (0.19 s)
+dense-fp16                  220.2 ns/call      1.13 GB/s   (0.44 s)
+dense-fp16-pf               123.1 ns/call      2.02 GB/s   (0.25 s)
+merge                       402.2 ns/call      0.62 GB/s   (0.80 s)
+packed                      209.2 ns/call      0.92 GB/s   (0.42 s)
+slots                       133.6 ns/call      1.43 GB/s   (0.27 s)
+gate8                        49.0 ns/call      1.31 GB/s   (0.10 s)
+inline8                      50.9 ns/call      1.37 GB/s   (0.10 s)
+gate8                    pass rate 3.3% (query 0)
+gate16                       95.2 ns/call      0.67 GB/s   (0.19 s)
+inline16                    101.4 ns/call      0.77 GB/s   (0.20 s)
+gate16                   pass rate 7.6% (query 0)
+--- rep 3/3 ---
+floor-alu                    29.4 ns/call      8.99 GB/s   (0.06 s)
+floor-mem                    94.4 ns/call      2.63 GB/s   (0.19 s)
+dense-fp16                  219.5 ns/call      1.13 GB/s   (0.44 s)
+dense-fp16-pf               123.1 ns/call      2.02 GB/s   (0.25 s)
+merge                       399.2 ns/call      0.62 GB/s   (0.80 s)
+packed                      209.4 ns/call      0.92 GB/s   (0.42 s)
+slots                       133.5 ns/call      1.44 GB/s   (0.27 s)
+gate8                        49.1 ns/call      1.30 GB/s   (0.10 s)
+inline8                      50.9 ns/call      1.37 GB/s   (0.10 s)
+gate8                    pass rate 3.3% (query 0)
+gate16                       95.2 ns/call      0.67 GB/s   (0.19 s)
+inline16                    101.4 ns/call      0.77 GB/s   (0.20 s)
+gate16                   pass rate 7.6% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+########## 3. counters per kernel, whole base ##########
+======== kernel floor-alu ========
+perf_groups.sh: using AMD_Zen event set
+
+================ G1_overview ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+floor-alu                    30.6 ns/call      8.64 GB/s   (0.06 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           214493700  cycles:u                                               
+           560750337  instructions:u                                         
+            22211980  ls_mab_alloc.loads:u                                   
+                 626  ls_dmnd_fills_from_sys.mem_io_local:u                  
+            54551533  ls_dmnd_fills_from_sys.lcl_l2:u                        
+
+================ G2_fill_source ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+floor-alu                    30.5 ns/call      8.67 GB/s   (0.06 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           213117370  cycles:u                                               
+                 580  ls_dmnd_fills_from_sys.mem_io_local:u                  
+                   0  ls_dmnd_fills_from_sys.mem_io_remote:u                 
+                   0  ls_dmnd_fills_from_sys.ext_cache_local:u               
+                   0  ls_dmnd_fills_from_sys.ext_cache_remote:u              
+
+================ G3_tlb_branch ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.4 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+floor-alu                    30.2 ns/call      8.73 GB/s   (0.06 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           211989289  cycles:u                                               
+                 921  ls_l1_d_tlb_miss.all:u                                 
+                  31  ls_l1_d_tlb_miss.tlb_reload_4k_l2_miss:u               
+                  16  ls_l1_d_tlb_miss.tlb_reload_2m_l2_miss:u               
+                 158  ex_ret_brn_misp:u                                      
+perf_groups failed for floor-alu
+======== kernel floor-mem ========
+perf_groups.sh: using AMD_Zen event set
+
+================ G1_overview ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+floor-mem                    96.2 ns/call      2.58 GB/s   (0.19 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           674703091  cycles:u                                               
+           216659917  instructions:u                                         
+             1119315  ls_mab_alloc.loads:u                                   
+            11995846  ls_dmnd_fills_from_sys.mem_io_local:u                  
+              117601  ls_dmnd_fills_from_sys.lcl_l2:u                        
+
+================ G2_fill_source ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+floor-mem                    95.8 ns/call      2.59 GB/s   (0.19 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           672078463  cycles:u                                               
+            11959755  ls_dmnd_fills_from_sys.mem_io_local:u                  
+                   2  ls_dmnd_fills_from_sys.mem_io_remote:u                 
+                   0  ls_dmnd_fills_from_sys.ext_cache_local:u               
+                   0  ls_dmnd_fills_from_sys.ext_cache_remote:u              
+
+================ G3_tlb_branch ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+floor-mem                    95.2 ns/call      2.61 GB/s   (0.19 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           667967245  cycles:u                                               
+             2610210  ls_l1_d_tlb_miss.all:u                                 
+                4230  ls_l1_d_tlb_miss.tlb_reload_4k_l2_miss:u               
+                2037  ls_l1_d_tlb_miss.tlb_reload_2m_l2_miss:u               
+             3670432  ex_ret_brn_misp:u                                      
+perf_groups failed for floor-mem
+======== kernel merge ========
+perf_groups.sh: using AMD_Zen event set
+
+================ G1_overview ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+merge                       400.2 ns/call      0.62 GB/s   (0.80 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+          2808004092  cycles:u                                               
+          3108962377  instructions:u                                         
+              688589  ls_mab_alloc.loads:u                                   
+             4070899  ls_dmnd_fills_from_sys.mem_io_local:u                  
+              232167  ls_dmnd_fills_from_sys.lcl_l2:u                        
+
+================ G2_fill_source ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+merge                       399.6 ns/call      0.62 GB/s   (0.80 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+          2803307507  cycles:u                                               
+             4038832  ls_dmnd_fills_from_sys.mem_io_local:u                  
+                   3  ls_dmnd_fills_from_sys.mem_io_remote:u                 
+                   0  ls_dmnd_fills_from_sys.ext_cache_local:u               
+                   1  ls_dmnd_fills_from_sys.ext_cache_remote:u              
+
+================ G3_tlb_branch ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+merge                       401.3 ns/call      0.62 GB/s   (0.80 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+          2816275134  cycles:u                                               
+             2658978  ls_l1_d_tlb_miss.all:u                                 
+                7714  ls_l1_d_tlb_miss.tlb_reload_4k_l2_miss:u               
+                4138  ls_l1_d_tlb_miss.tlb_reload_2m_l2_miss:u               
+             3367596  ex_ret_brn_misp:u                                      
+perf_groups failed for merge
+======== kernel dense-fp16 ========
+perf_groups.sh: using AMD_Zen event set
+
+================ G1_overview ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+dense-fp16                  218.7 ns/call      1.14 GB/s   (0.44 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+          1534050617  cycles:u                                               
+           525713264  instructions:u                                         
+            20426931  ls_mab_alloc.loads:u                                   
+             6823648  ls_dmnd_fills_from_sys.mem_io_local:u                  
+            53432751  ls_dmnd_fills_from_sys.lcl_l2:u                        
+
+================ G2_fill_source ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+dense-fp16                  218.2 ns/call      1.14 GB/s   (0.44 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+          1531692093  cycles:u                                               
+             6814538  ls_dmnd_fills_from_sys.mem_io_local:u                  
+                   0  ls_dmnd_fills_from_sys.mem_io_remote:u                 
+                   0  ls_dmnd_fills_from_sys.ext_cache_local:u               
+                   0  ls_dmnd_fills_from_sys.ext_cache_remote:u              
+
+================ G3_tlb_branch ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.6 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+dense-fp16                  219.3 ns/call      1.13 GB/s   (0.44 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+          1536811580  cycles:u                                               
+             3202791  ls_l1_d_tlb_miss.all:u                                 
+                6921  ls_l1_d_tlb_miss.tlb_reload_4k_l2_miss:u               
+                3067  ls_l1_d_tlb_miss.tlb_reload_2m_l2_miss:u               
+             3863215  ex_ret_brn_misp:u                                      
+perf_groups failed for dense-fp16
+======== kernel dense-fp16-pf ========
+perf_groups.sh: using AMD_Zen event set
+
+================ G1_overview ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+dense-fp16-pf               122.8 ns/call      2.02 GB/s   (0.25 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           861835701  cycles:u                                               
+           549213576  instructions:u                                         
+            24726553  ls_mab_alloc.loads:u                                   
+             3247734  ls_dmnd_fills_from_sys.mem_io_local:u                  
+            61962261  ls_dmnd_fills_from_sys.lcl_l2:u                        
+
+================ G2_fill_source ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+dense-fp16-pf               123.1 ns/call      2.02 GB/s   (0.25 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           863777020  cycles:u                                               
+             3283580  ls_dmnd_fills_from_sys.mem_io_local:u                  
+                   1  ls_dmnd_fills_from_sys.mem_io_remote:u                 
+                   0  ls_dmnd_fills_from_sys.ext_cache_local:u               
+                   0  ls_dmnd_fills_from_sys.ext_cache_remote:u              
+
+================ G3_tlb_branch ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+dense-fp16-pf               123.2 ns/call      2.01 GB/s   (0.25 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           864750023  cycles:u                                               
+             7829930  ls_l1_d_tlb_miss.all:u                                 
+                6295  ls_l1_d_tlb_miss.tlb_reload_4k_l2_miss:u               
+                3974  ls_l1_d_tlb_miss.tlb_reload_2m_l2_miss:u               
+             3929164  ex_ret_brn_misp:u                                      
+perf_groups failed for dense-fp16-pf
+======== kernel packed ========
+perf_groups.sh: using AMD_Zen event set
+
+================ G1_overview ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+packed                      209.1 ns/call      0.92 GB/s   (0.42 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+          1467195722  cycles:u                                               
+           457080575  instructions:u                                         
+            20409140  ls_mab_alloc.loads:u                                   
+             5539795  ls_dmnd_fills_from_sys.mem_io_local:u                  
+            52400362  ls_dmnd_fills_from_sys.lcl_l2:u                        
+
+================ G2_fill_source ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+packed                      209.1 ns/call      0.92 GB/s   (0.42 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+          1467598335  cycles:u                                               
+             5547327  ls_dmnd_fills_from_sys.mem_io_local:u                  
+                   2  ls_dmnd_fills_from_sys.mem_io_remote:u                 
+                   0  ls_dmnd_fills_from_sys.ext_cache_local:u               
+                   0  ls_dmnd_fills_from_sys.ext_cache_remote:u              
+
+================ G3_tlb_branch ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+packed                      209.3 ns/call      0.92 GB/s   (0.42 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+          1469057224  cycles:u                                               
+             3236757  ls_l1_d_tlb_miss.all:u                                 
+                6521  ls_l1_d_tlb_miss.tlb_reload_4k_l2_miss:u               
+                1375  ls_l1_d_tlb_miss.tlb_reload_2m_l2_miss:u               
+             4654922  ex_ret_brn_misp:u                                      
+perf_groups failed for packed
+======== kernel slots ========
+perf_groups.sh: using AMD_Zen event set
+
+================ G1_overview ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+slots                       133.7 ns/call      1.43 GB/s   (0.27 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           937180927  cycles:u                                               
+           471577502  instructions:u                                         
+            19156881  ls_mab_alloc.loads:u                                   
+             2203887  ls_dmnd_fills_from_sys.mem_io_local:u                  
+            50945930  ls_dmnd_fills_from_sys.lcl_l2:u                        
+
+================ G2_fill_source ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+slots                       133.5 ns/call      1.44 GB/s   (0.27 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           937299792  cycles:u                                               
+             2204335  ls_dmnd_fills_from_sys.mem_io_local:u                  
+                   0  ls_dmnd_fills_from_sys.mem_io_remote:u                 
+                   0  ls_dmnd_fills_from_sys.ext_cache_local:u               
+                   0  ls_dmnd_fills_from_sys.ext_cache_remote:u              
+
+================ G3_tlb_branch ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+slots                       133.6 ns/call      1.43 GB/s   (0.27 s)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           937885964  cycles:u                                               
+             1973527  ls_l1_d_tlb_miss.all:u                                 
+                2787  ls_l1_d_tlb_miss.tlb_reload_4k_l2_miss:u               
+                6987  ls_l1_d_tlb_miss.tlb_reload_2m_l2_miss:u               
+             4697819  ex_ret_brn_misp:u                                      
+perf_groups failed for slots
+======== kernel gate8 ========
+perf_groups.sh: using AMD_Zen event set
+
+================ G1_overview ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+gate8                        48.9 ns/call      1.31 GB/s   (0.10 s)
+gate8                    pass rate 3.3% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           343439277  cycles:u                                               
+           178054315  instructions:u                                         
+               46447  ls_mab_alloc.loads:u                                   
+             1944575  ls_dmnd_fills_from_sys.mem_io_local:u                  
+             9092701  ls_dmnd_fills_from_sys.lcl_l2:u                        
+
+================ G2_fill_source ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.4 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+gate8                        48.9 ns/call      1.31 GB/s   (0.10 s)
+gate8                    pass rate 3.3% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           343694272  cycles:u                                               
+             1945106  ls_dmnd_fills_from_sys.mem_io_local:u                  
+                   1  ls_dmnd_fills_from_sys.mem_io_remote:u                 
+                   0  ls_dmnd_fills_from_sys.ext_cache_local:u               
+                   0  ls_dmnd_fills_from_sys.ext_cache_remote:u              
+
+================ G3_tlb_branch ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+gate8                        48.9 ns/call      1.31 GB/s   (0.10 s)
+gate8                    pass rate 3.3% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           343485343  cycles:u                                               
+             2120156  ls_l1_d_tlb_miss.all:u                                 
+                1608  ls_l1_d_tlb_miss.tlb_reload_4k_l2_miss:u               
+                2931  ls_l1_d_tlb_miss.tlb_reload_2m_l2_miss:u               
+               67025  ex_ret_brn_misp:u                                      
+perf_groups failed for gate8
+======== kernel inline8 ========
+perf_groups.sh: using AMD_Zen event set
+
+================ G1_overview ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+inline8                      51.0 ns/call      1.37 GB/s   (0.10 s)
+gate8                    pass rate 3.3% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           357804718  cycles:u                                               
+           164996999  instructions:u                                         
+              732910  ls_mab_alloc.loads:u                                   
+             2029382  ls_dmnd_fills_from_sys.mem_io_local:u                  
+            10513208  ls_dmnd_fills_from_sys.lcl_l2:u                        
+
+================ G2_fill_source ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+inline8                      51.0 ns/call      1.37 GB/s   (0.10 s)
+gate8                    pass rate 3.3% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           357758540  cycles:u                                               
+             2028231  ls_dmnd_fills_from_sys.mem_io_local:u                  
+                   1  ls_dmnd_fills_from_sys.mem_io_remote:u                 
+                   0  ls_dmnd_fills_from_sys.ext_cache_local:u               
+                   0  ls_dmnd_fills_from_sys.ext_cache_remote:u              
+
+================ G3_tlb_branch ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+inline8                      50.9 ns/call      1.37 GB/s   (0.10 s)
+gate8                    pass rate 3.3% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           357518945  cycles:u                                               
+             2123604  ls_l1_d_tlb_miss.all:u                                 
+                1628  ls_l1_d_tlb_miss.tlb_reload_4k_l2_miss:u               
+                2283  ls_l1_d_tlb_miss.tlb_reload_2m_l2_miss:u               
+              229412  ex_ret_brn_misp:u                                      
+perf_groups failed for inline8
+======== kernel gate16 ========
+perf_groups.sh: using AMD_Zen event set
+
+================ G1_overview ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+gate16                       94.9 ns/call      0.67 GB/s   (0.19 s)
+gate16                   pass rate 7.6% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           666456051  cycles:u                                               
+           307597105  instructions:u                                         
+               65505  ls_mab_alloc.loads:u                                   
+             1956002  ls_dmnd_fills_from_sys.mem_io_local:u                  
+            15344072  ls_dmnd_fills_from_sys.lcl_l2:u                        
+
+================ G2_fill_source ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.4 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+gate16                       95.0 ns/call      0.67 GB/s   (0.19 s)
+gate16                   pass rate 7.6% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           666227702  cycles:u                                               
+             1956654  ls_dmnd_fills_from_sys.mem_io_local:u                  
+                   1  ls_dmnd_fills_from_sys.mem_io_remote:u                 
+                   0  ls_dmnd_fills_from_sys.ext_cache_local:u               
+                   0  ls_dmnd_fills_from_sys.ext_cache_remote:u              
+
+================ G3_tlb_branch ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+gate16                       95.1 ns/call      0.67 GB/s   (0.19 s)
+gate16                   pass rate 7.6% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           667594942  cycles:u                                               
+             2035916  ls_l1_d_tlb_miss.all:u                                 
+                3912  ls_l1_d_tlb_miss.tlb_reload_4k_l2_miss:u               
+               10291  ls_l1_d_tlb_miss.tlb_reload_2m_l2_miss:u               
+              163922  ex_ret_brn_misp:u                                      
+perf_groups failed for gate16
+======== kernel inline16 ========
+perf_groups.sh: using AMD_Zen event set
+
+================ G1_overview ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+inline16                    101.5 ns/call      0.77 GB/s   (0.20 s)
+gate16                   pass rate 7.6% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           712211108  cycles:u                                               
+           277828406  instructions:u                                         
+             1373613  ls_mab_alloc.loads:u                                   
+             2151019  ls_dmnd_fills_from_sys.mem_io_local:u                  
+            18112671  ls_dmnd_fills_from_sys.lcl_l2:u                        
+
+================ G2_fill_source ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+inline16                    101.5 ns/call      0.77 GB/s   (0.20 s)
+gate16                   pass rate 7.6% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           712436785  cycles:u                                               
+             2151247  ls_dmnd_fills_from_sys.mem_io_local:u                  
+                   1  ls_dmnd_fills_from_sys.mem_io_remote:u                 
+                   0  ls_dmnd_fills_from_sys.ext_cache_local:u               
+                   0  ls_dmnd_fills_from_sys.ext_cache_remote:u              
+
+================ G3_tlb_branch ================
+Events disabled
+Events enabled
+Events disabled
+base nrow=8841823 nnz=1121199371 avg_nnz=126.8  data=4485 MB
+pruned alpha=0.850 in 59.3 s: nnz 1121199371 -> 548854418 (keep_frac=0.4895), avg_row 507 -> 248 B, data=2195 MB
+quantized copy: 1695 MB (191.7 B/row) vs fp16 2195 MB (248.3 B/row) -> 1.295x fewer row bytes
+slotted copy: 384 B slots, 1884 overflow rows, 3396 MB
+query nnz=33  dim=30109  q_dense=118 KB (L1=32 KB, L2=512 KB)
+working set: 8841823 rows = 2195.4 MB
+
+inline16                    101.5 ns/call      0.77 GB/s   (0.20 s)
+gate16                   pass rate 7.6% (query 0)
+
+avg bytes/call: cold=248 hot=264  (v5 scratch max=25 KB, ~8 KB avg/batch)
+
+---- counts (gated region only) ----
+           712824166  cycles:u                                               
+             2041337  ls_l1_d_tlb_miss.all:u                                 
+                2732  ls_l1_d_tlb_miss.tlb_reload_4k_l2_miss:u               
+                5937  ls_l1_d_tlb_miss.tlb_reload_2m_l2_miss:u               
+              540936  ex_ret_brn_misp:u                                      
+perf_groups failed for inline16

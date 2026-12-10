@@ -1,3 +1,5 @@
+// prune.h: mass-ratio pruning, which shrinks each document to the entries that carry most of its weight.
+
 #ifndef SPARSE_PRUNE_H
 #define SPARSE_PRUNE_H
 
@@ -7,9 +9,8 @@
 
 namespace sparse_hnsw {
 
-    // Mass-ratio pruning (MRP): per row, keep the fewest largest entries
-    // whose running sum first reaches alpha * row_weight, then restore index order
-    // so the row stays a valid sorted CSR row.
+    // Keeps the fewest, largest entries of each row whose sum reaches alpha times the row's total weight. The kept
+    // entries go back into column order, so every row stays sorted. Returns a new matrix that the caller owns.
     inline CSRMatrix* pruneMatrixWithAlpha(const CSRMatrix* m, float alpha) {
         CSRMatrix* pruned = new CSRMatrix(*m);
 

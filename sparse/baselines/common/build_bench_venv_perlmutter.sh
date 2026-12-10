@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the baseline venv on NERSC Perlmutter (AMD Zen3): SEISMIC + kANNolo (Rust, PyPI), GrassRMA and
 # PyANNS (pybind11, from the sources fetch_baselines.sh pins). Run on a login node (needs network).
-# SPKNN_VENV picks the target (default in bench_env_perlmutter.sh); an existing venv there is replaced.
+# SPKNN_VENV picks the target (default in bench_env_perlmutter.sh). An existing venv there is replaced.
 
 set -u
 REPO=${SPKNN_HNSW_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}
@@ -10,7 +10,7 @@ source "$REPO/sparse/scripts/bench_env_perlmutter.sh"
 
 ARCH="$SPKNN_ARCH"
 
-module load python/3.11-24.1.0 2>/dev/null
+module load python/3.13-26.11.0 2>/dev/null
 module load rust/stable 2>/dev/null
 
 export RUSTUP_HOME=$SCRATCH/.rustup
@@ -49,17 +49,13 @@ step() {  # step <name> <command...>
     if "$@"; then STATUS[$name]=OK; else STATUS[$name]=FAILED; fi
 }
 
-# Versions of the venv that produced the paper results (python 3.11.7).
+# Package versions of the venv behind the paper results (it ran python 3.11.7; a rebuild now uses 3.13).
 step "base-stack" pip install -q numpy==2.4.6 scipy==1.17.1 pandas==3.0.5 matplotlib==3.11.1 pybind11==3.0.4
 
 # --- kANNolo + SEISMIC (Rust) ---------------------------------------------
-# The recipe behind the paper results (wheels built 2026-08-05): the PyPI source releases plus one
-# patch each -- kANNolo 0.7.1 with lto = "fat"; SEISMIC 0.5.1 with a regenerated Cargo.lock, because
-# its locked git dependency (fixed @ 02d24b04) no longer exists upstream -- built by maturin 1.14.1
-# with nightly-2026-08-04 (rustc 1.99.0-nightly 504869653) and -C target-cpu=$ARCH.
 build_rust_pkgs() {
     rustup toolchain install nightly-2026-08-04 --profile minimal || return 1
-    export RUSTUP_TOOLCHAIN=nightly-2026-08-04     # overrides the packages' rust-toolchain.toml
+    export RUSTUP_TOOLCHAIN=nightly-2026-08-04
     export RUSTFLAGS="-C target-cpu=$ARCH"
     export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-16}"
     local work=${SPKNN_RUST_BUILD:-$SCRATCH/build/minimal_hnsw_rustpkgs}

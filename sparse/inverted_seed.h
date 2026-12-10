@@ -1,3 +1,5 @@
+// inverted_seed.h: the seed table, which gives each search good starting points in layer 0.
+
 #pragma once
 #ifndef INVERTED_SEED_H_
 #define INVERTED_SEED_H_
@@ -9,12 +11,11 @@
 
 namespace sparse_hnsw {
 
-    // Per-column list of the top-T documents by stored value: the layer-0 entry
-    // points a query's heaviest terms suggest.
+    // For every term, the top_k documents with the largest value in that term. A query looks up its heaviest terms
+    // here and starts the layer-0 search from those documents.
     struct InvertedSeedTable {
-        // An unscoped enum rather than `static constexpr uint32_t`: this struct is
-        // header-only, and an ODR-used constexpr member would need an out-of-line
-        // definition to link.
+        // kNone fills the slots of a term with fewer than top_k documents. It is an enum, not a static constexpr
+        // member, so this header-only struct links without an out-of-line definition.
         enum : uint32_t { kNone = 0xFFFFFFFFu };
 
         std::vector<uint32_t> top_doc_ids;
@@ -34,7 +35,7 @@ namespace sparse_hnsw {
         ncol = m.ncol;
         top_doc_ids.assign(static_cast<size_t>(ncol) * top_k, kNone);
 
-        // One pass over the matrix, insertion into each column's sorted top-T list (ties: earlier doc).
+        // One pass over all entries. Each column's list stays sorted by value; on a tie, the earlier document stays.
         std::vector<float> top_values(static_cast<size_t>(ncol) * top_k, -1.0f);
 
         for (int64_t r = 0; r < m.nrow; ++r) {

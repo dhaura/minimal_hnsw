@@ -1,23 +1,19 @@
 #!/usr/bin/env python3
-"""Convert Anserini SPLADE-encoded topics to a big-ann CSR binary.
+"""Convert Anserini SPLADE-encoded topics (the msmarco_v2 queries) to the big-ann CSR binary.
 
-Input: `topics.*.splade-pp-ed.tsv.gz` from castorini/eval (formerly
-    anserini-tools), in the
-    term-repetition impact format Lucene wants -- one line per query,
+The input is a topics.*.splade-pp-ed.tsv.gz file from castorini/eval (formerly anserini-tools). It uses the
+term-repetition impact format Lucene expects, one line per query:
+    <qid>\t<tok> <tok> <tok> ...
+A token repeated n times carries the integer weight n. For example, query 2 of
+topics.msmarco-v2-passage.dev.splade-pp-ed.tsv.gz repeats "receptor" 2234 times, so its weight on that term is 2234.
 
-        <qid>\t<tok> <tok> <tok> ...
+The output is the layout csr_matrix.h's CSRMatrix(path, ori=true) reads:
+    int64 nrow, int64 ncol, int64 nnz,
+    int64 indptr[nrow+1], int32 indices[nnz], float32 data[nnz]
+plus a <out>.qids file with one query id per line. Rows follow the file order, which is also the order the .gt file
+uses.
 
-    where a token repeated n times carries integer weight n. E.g. query 2 of
-    topics.msmarco-v2-passage.dev.splade-pp-ed.tsv.gz repeats "receptor" 2234
-    times, so its weight on that term is 2234.
-
-Output: the layout csr_matrix.h's CSRMatrix(path, ori=true) reads,
-        int64 nrow, int64 ncol, int64 nnz,
-        int64 indptr[nrow+1], int32 indices[nnz], float32 data[nnz]
-    plus a `<out>.qids` sidecar: one query id per line, in row order. Row order
-    is file order, which is the order the .gt file is indexed by.
-
-Usage (needs `module load python` on Perlmutter):
+Usage (on Perlmutter, after module load python):
     python3 convert_splade_topics_to_csr.py \
         --topics topics.msmarco-v2-passage.dev.splade-pp-ed.tsv.gz \
         --vocab bert_vocab.txt --out queries.dev.csr

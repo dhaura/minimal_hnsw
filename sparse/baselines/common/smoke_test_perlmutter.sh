@@ -14,7 +14,7 @@
 set -uo pipefail
 REPO=${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}
 cd "$REPO"
-module load python/3.11-24.1.0 2>/dev/null
+module load python/3.13-26.11.0 2>/dev/null
 source "$REPO/sparse/scripts/bench_env_perlmutter.sh"
 
 SPKNN_BIN=${SPKNN_BIN_OVERRIDE:-$SPKNN_BIN}
@@ -63,9 +63,9 @@ run_step () {
 bench_assert_optimized "$SPKNN_BIN/sparse_hnsw_sweep"
 run_step SparseHNSW $BENCH_LAUNCH stdbuf -oL -eL "$SPKNN_BIN/sparse_hnsw_sweep" \
     32 200 "$EFS" 0.85 3 "$BASE" "$QUERY" "$GT" \
-    "$OUT/results.csv" SparseHNSW "$REPEATS" 1 1 8 8:4 0,g0.1 -320 off,inline16
+    "$OUT/results.csv" SparseHNSW "$REPEATS" 1 1 8 8:4 0,g0.1 -384 off,inline16
 
-SINDI_BIN=${SINDI_BIN:-$SPKNN_HNSW_REPO/build-gnu/bin/sindi_sweep}   # GCC build, see README
+SINDI_BIN=${SINDI_BIN:-$SPKNN_HNSW_REPO/build-gnu/bin/sindi_sweep}
 if [ -x "$SINDI_BIN" ]; then
     bench_assert_optimized "$SINDI_BIN"
     run_step SINDI $BENCH_LAUNCH stdbuf -oL -eL "$SINDI_BIN" \

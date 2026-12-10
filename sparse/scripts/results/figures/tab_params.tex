@@ -1,0 +1,37 @@
+% Parameters swept per method (build x search grid; each curve is the Pareto front over all configurations).
+% Values in brackets: MS MARCO v2 where it differs. Needs booktabs and amsmath. Source: results/paper_figures/params.md.
+\begin{table*}[t]
+\centering
+\small
+\caption{Parameters swept per method. Each reported curve is the QPS--recall Pareto front over all listed
+configurations. Values in brackets apply to MS MARCO v2 where they differ.}
+\label{tab:params}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{3.35in}>{\raggedright\arraybackslash}p{2.68in}@{}}
+\toprule
+Method & Index (build) & Search \\
+\midrule
+COGS & $M{=}32$ (also 48 on MS MARCO v1, 64 on NQ); $ef_C \in \{200, 400, 800, 1600\}$ [200, 800]; mass-ratio pruning
+  $\alpha{=}0.85$ (0.6--0.9 at low recall); u8 rows in 384\,B slots; pruning top-$K \in \{8, 16\}$ (NQ: $\{16, 24\}$);
+  seed table: top 8 docs per term &
+  $ef \in \{10, \dots, 1600\}$; $\beta \in \{2, 3, 4, 5, 8\}$ (refine $k\beta$ on full vectors); seeds: 8
+  heaviest query terms $\times$ 4 docs; distance gap stop $\in \{\text{off}, 0.05, 0.1, 0.15, 0.2, 0.3\}$ \\
+\addlinespace
+kANNolo & $M{=}32$; $ef_C \in \{200, 400, 800, 1600\}$ [400, 800, 1600] &
+  $ef \in \{10, \dots, 25600\}$; early exit $\in \{\text{off}, 0.005, 0.01, 0.05, 0.1, 0.25\}$ \\
+\addlinespace
+GrassRMA & $M{=}32$; $ef_C \in \{200, 400, 800, 1600\}$ [200, 800, 1600] &
+  $ef \in \{10, \dots, 12800\}$ [20--6400] \\
+\addlinespace
+PyANNS & $R{=}32$ with $L \in \{200, 400, 800, 1600\}$; $R \in \{48, 64\}$ with $L{=}800$; not run on MS MARCO v2 &
+  $ef \in \{80, \dots, 4800\}$; budget $\in \{0.005, \dots, 1.0\}$ \\
+\addlinespace
+SEISMIC & postings $\in \{500, \dots, 6000\}$ [6000--128000]; summary energy $\in \{0.4, \dots, 0.8\}$;
+  centroid fraction $\in \{0.05, \dots, 0.4\}$; max fraction 6 [3, 6]; doc cut 15 [5--40] &
+  query cut $\in \{1, \dots, 50\}$; heap factor $\in \{0.7, \dots, 1.0\}$; $k$NN neighbors $\in \{0, 4, 8, 16\}$ [0] \\
+\addlinespace
+SINDI & window 50{,}000; reordering on; no quantization &
+  doc prune $\in \{0, \dots, 0.9\}$; query prune $\in \{0, \dots, 0.9\}$; candidates $\in \{10, \dots, 5000\}$
+  [10--100{,}000] \\
+\bottomrule
+\end{tabular}
+\end{table*}

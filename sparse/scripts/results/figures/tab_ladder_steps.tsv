@@ -1,0 +1,49 @@
+dataset	step	kernel	recall	qps	below_floor	vs_previous	vs_merge
+msmarco_full	R0	SS-HC	0.9200	122944.9290	False		1.0000
+msmarco_full	R0	SS-HC	0.9500	91520.5800	False		1.0000
+msmarco_full	R0	SS-HC	0.9800	62015.2207	False		1.0000
+msmarco_full	R0	SS-HC	0.9900	35204.8082	False		1.0000
+msmarco_full	R1	SD-HC	0.9200	182053.6684	False	1.4808	1.4808
+msmarco_full	R1	SD-HC	0.9500	125447.0600	False	1.3707	1.3707
+msmarco_full	R1	SD-HC	0.9800	84777.3827	False	1.3670	1.3670
+msmarco_full	R1	SD-HC	0.9900	47877.2079	False	1.3600	1.3600
+msmarco_full	R2	SD-QC	0.9200	226078.6270	False	1.2418	1.8389
+msmarco_full	R2	SD-QC	0.9500	153197.8400	False	1.2212	1.6739
+msmarco_full	R2	SD-QC	0.9800	101633.0395	False	1.1988	1.6388
+msmarco_full	R2	SD-QC	0.9900	56013.3808	False	1.1699	1.5911
+msmarco_full	R3	SD-QF	0.9200	351245.1106	False	1.5536	2.8569
+msmarco_full	R3	SD-QF	0.9500	264534.2200	False	1.7267	2.8904
+msmarco_full	R3	SD-QF	0.9800	173357.6594	False	1.7057	2.7954
+msmarco_full	R3	SD-QF	0.9900	96153.0940	False	1.7166	2.7312
+msmarco_full	R4	SD-QF-P	0.9200	366572.9059	False	1.0436	2.9816
+msmarco_full	R4	SD-QF-P	0.9500	312653.9800	False	1.1819	3.4162
+msmarco_full	R4	SD-QF-P	0.9800	177090.7679	False	1.0215	2.8556
+msmarco_full	R4	SD-QF-P	0.9900	100561.3257	False	1.0458	2.8565
+msmarco_full	R5	+ gap stop	0.9200	384184.9085	False	1.0480	3.1249
+msmarco_full	R5	+ gap stop	0.9500	322461.4200	False	1.0314	3.5234
+msmarco_full	R5	+ gap stop	0.9800	199751.1522	False	1.1280	3.2210
+msmarco_full	R5	+ gap stop	0.9900	120920.7543	False	1.2025	3.4348
+nq_splade	R0	SS-HC	0.9200	86761.6261	False		1.0000
+nq_splade	R0	SS-HC	0.9500	64473.0372	False		1.0000
+nq_splade	R0	SS-HC	0.9800	31883.1038	False		1.0000
+nq_splade	R0	SS-HC	0.9900	16733.3212	False		1.0000
+nq_splade	R1	SD-HC	0.9200	101177.0265	False	1.1661	1.1661
+nq_splade	R1	SD-HC	0.9500	68438.9799	False	1.0615	1.0615
+nq_splade	R1	SD-HC	0.9800	34341.4786	False	1.0771	1.0771
+nq_splade	R1	SD-HC	0.9900	18086.5399	False	1.0809	1.0809
+nq_splade	R2	SD-QC	0.9200	142843.3974	False	1.4118	1.6464
+nq_splade	R2	SD-QC	0.9500	95272.4206	False	1.3921	1.4777
+nq_splade	R2	SD-QC	0.9800	44840.5607	False	1.3057	1.4064
+nq_splade	R2	SD-QC	0.9900	23019.5833	False	1.2727	1.3757
+nq_splade	R3	SD-QF	0.9200	181017.3000	False	1.2672	2.0864
+nq_splade	R3	SD-QF	0.9500	124835.7077	False	1.3103	1.9362
+nq_splade	R3	SD-QF	0.9800	61645.1035	False	1.3748	1.9335
+nq_splade	R3	SD-QF	0.9900	30971.7315	False	1.3455	1.8509
+nq_splade	R4	SD-QF-P	0.9200	215820.5133	False	1.1923	2.4875
+nq_splade	R4	SD-QF-P	0.9500	146792.0727	False	1.1759	2.2768
+nq_splade	R4	SD-QF-P	0.9800	66748.1424	False	1.0828	2.0935
+nq_splade	R4	SD-QF-P	0.9900	33202.1979	False	1.0720	1.9842
+nq_splade	R5	+ gap stop	0.9200	221215.4227	False	1.0250	2.5497
+nq_splade	R5	+ gap stop	0.9500	148128.8024	False	1.0091	2.2975
+nq_splade	R5	+ gap stop	0.9800	75456.0640	False	1.1305	2.3666
+nq_splade	R5	+ gap stop	0.9900	39582.8909	False	1.1922	2.3655

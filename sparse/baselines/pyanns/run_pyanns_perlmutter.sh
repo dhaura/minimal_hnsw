@@ -13,7 +13,7 @@ set -euo pipefail
 BASELINES=${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}/sparse/baselines
 cd "$BASELINES/pyanns"
 
-module load python/3.11-24.1.0
+module load python/3.11-24.1.0 2>/dev/null || true
 
 source "$BASELINES/../scripts/bench_env_perlmutter.sh"
 bench_provenance

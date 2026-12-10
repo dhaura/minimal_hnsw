@@ -1,3 +1,4 @@
+// csr_matrix.h: the sparse matrix (CSR format) that holds the documents or the queries.
 
 #pragma once
 #ifndef MATRIX_HPP_
@@ -11,9 +12,8 @@
 #include <cstring>
 #include <assert.h>
 
-// Compact 4-byte entry: column indices fit uint16_t as long as ncol <= 65536
-// (checked at load time), and values are stored as IEEE fp16 (the F16C unit
-// converts to fp32 on use). Halves the bytes streamed per distance call.
+// One stored entry: a 16-bit column index and an fp16 value, 4 bytes in all. 16 bits are enough while the matrix
+// has at most 65,536 columns (checked on load), and the small entry halves the bytes each distance reads.
 struct IndiceDataPair {
     uint16_t indice;
     _Float16 data;
@@ -35,8 +35,9 @@ public:
 
     IndiceDataPair *indices_data{nullptr};
 
-    // File: int64 nrow, ncol, nnz; int64 indptr[nrow + 1]; int32 indices[nnz]; float32 data[nnz] (ori = true),
-    // converted on load to u16 indices and fp16 values. ori = false: the raw layout written by save().
+    // Reads a CSR file. With ori = true the file holds int64 nrow, ncol, nnz, then int64 indptr[nrow + 1],
+    // int32 indices[nnz] and float32 data[nnz]; indices and values are narrowed on load. With ori = false it holds
+    // the raw layout that save() writes.
     CSRMatrix(const std::string data_file_path, bool ori = true) {
         std::ifstream infile(data_file_path, std::ios::binary);
 
@@ -45,8 +46,7 @@ public:
             exit(1);
         }
 
-        // Detect a gzip-compressed file (magic bytes 0x1f 0x8b). Reading a .gz as a
-        // raw CSR file decodes the header into garbage and blows up new[].
+        // A gzip file would be read as a garbage header and crash in new[], so stop early with a clear message.
         unsigned char magic[2] = {0, 0};
         infile.read((char *)magic, sizeof(magic));
         if (magic[0] == 0x1f && magic[1] == 0x8b) {
@@ -92,8 +92,6 @@ public:
 
             delete[] data;
         } else {
-            // Raw layout read/write (see save()): only compatible with files saved
-            // by a build using the same 4-byte IndiceDataPair.
             infile.read((char *)indices_data, nnz * sizeof(IndiceDataPair));
         }
     }
@@ -117,8 +115,7 @@ public:
         memcpy(indptr, indptr_, sizeof(uint64_t) * (nrow + 1));
     }
 
-    // Deep copy: allocates its own indptr/indices_data so the copy can be
-    // mutated (e.g. pruned) independently of the original.
+    // Deep copy, so the copy can be changed (for example, pruned) without touching the original.
     CSRMatrix(const CSRMatrix &other) {
         nrow = other.nrow;
         ncol = other.ncol;
@@ -138,7 +135,7 @@ public:
         delete[] indices_data;
     }
 
-    // Raw layout: header, indptr, then the 4-byte IndiceDataPair entries (read back with ori = false).
+    // Writes the header, indptr and the 4-byte entries as they are in memory. Read the file back with ori = false.
     void save(const std::string location) {
         std::ofstream outfile(location, std::ios::binary);
         outfile.write((char *)&nrow, sizeof(int64_t));

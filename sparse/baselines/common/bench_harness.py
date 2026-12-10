@@ -6,7 +6,7 @@ load_sec        wall time to get the vectors from disk into memory.
 convert_sec     wall time for any one-off format conversion the method needs.
 index_sec       wall time the actual index construction. Excludes disk I/O
                 and excludes saving the index.
-search_sec      Wall time for the whole query batch.
+search_sec      wall time for the whole query batch.
 qps             n_queries / search_sec
 amortized_us    search_sec / n_queries * 1e6. Inverse throughput. NOT latency.
 latency_us      only set by a separate single-thread pass; genuine per-query

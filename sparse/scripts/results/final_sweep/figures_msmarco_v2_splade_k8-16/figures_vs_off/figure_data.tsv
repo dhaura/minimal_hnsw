@@ -1,0 +1,52 @@
+Model	Params	Recall	RR@10	QPS	SearchSecMedian	IndexSec	PeakRSSGB	Threads
+SparseHNSW+Gap	M=32 efC=200 ef=30 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 gap=0.2 slots=384	0.8064821932	0.8996	95339.29	0.040938	4826.7288	224.07	128
+SparseHNSW+Gap	M=32 efC=200 ef=10 alpha=0.85 beta=4 q=u8 seedT=8 seedH=8 seedS=4 gap=0.3 slots=384	0.8336664105	0.9144	90414.20	0.043168	4826.7288	224.07	128
+SparseHNSW+Gap	M=32 efC=800 ef=30 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 gap=0.1 slots=384	0.8883935434	0.9541	89272.64	0.043720	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=20 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 gap=0.1 slots=384	0.8918524212	0.9541	87711.81	0.044498	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=40 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 gap=0.3 slots=384	0.9044581091	0.9608	87167.23	0.044776	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=50 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384	0.9129131437	0.9646	83617.20	0.046677	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=10 alpha=0.85 beta=5 q=u8 seedT=8 seedH=8 seedS=4 gap=0.3 slots=384	0.9238278248	0.9675	80985.18	0.048194	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=200 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384	0.9308224443	0.9751	77538.94	0.050336	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=100 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384	0.9458621573	0.9787	73994.73	0.052747	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=400 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384	0.9512938765	0.9823	72276.44	0.054001	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=200 alpha=0.85 beta=4 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384	0.9616448885	0.9869	68074.79	0.057334	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=200 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 gap=0.1 slots=384	0.9706379708	0.9910	59199.15	0.065930	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=400 alpha=0.85 beta=5 q=u8 seedT=8 seedH=8 seedS=4 gap=0.1 slots=384	0.9817576223	0.9959	47067.19	0.082924	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=800 alpha=0.85 beta=8 q=u8 seedT=8 seedH=8 seedS=4 gap=0.2 slots=384	0.9900845503	0.9990	22527.88	0.173252	17630.2585	224.03	128
+SparseHNSW+Gap	M=32 efC=800 ef=1600 alpha=0.85 beta=8 q=u8 seedT=8 seedH=8 seedS=4 gap=0.3 slots=384	0.9924160902	0.9992	12221.89	0.319345	17630.2585	224.03	128
+SparseHNSW+TopK	M=32 efC=200 ef=10 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline8	0.8065846785	0.8983	96180.38	0.040580	4825.1829	225.10	128
+SparseHNSW+TopK	M=32 efC=200 ef=20 alpha=0.85 beta=4 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline8	0.8299256982	0.9121	91362.36	0.042720	4825.1829	225.10	128
+SparseHNSW+TopK	M=32 efC=800 ef=20 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline8	0.8863950807	0.9541	90919.68	0.042928	17628.6936	225.06	128
+SparseHNSW+TopK	M=32 efC=800 ef=30 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline16	0.8918267999	0.9541	89064.85	0.043822	17628.5958	225.08	128
+SparseHNSW+TopK	M=32 efC=800 ef=20 alpha=0.85 beta=4 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline8	0.9055854471	0.9598	88303.17	0.044200	17628.6936	225.06	128
+SparseHNSW+TopK	M=32 efC=800 ef=50 alpha=0.85 beta=4 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline8	0.9206764028	0.9664	83370.71	0.046815	17628.6936	225.06	128
+SparseHNSW+TopK	M=32 efC=800 ef=50 alpha=0.85 beta=8 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline8	0.9481680758	0.9803	73966.68	0.052767	17628.6936	225.06	128
+SparseHNSW+TopK	M=32 efC=800 ef=100 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline8	0.9520112734	0.9851	71854.63	0.054318	17628.6936	225.06	128
+SparseHNSW+TopK	M=32 efC=800 ef=200 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline8	0.9738150141	0.9933	54943.97	0.071036	17628.6936	225.06	128
+SparseHNSW+TopK	M=32 efC=800 ef=400 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline8	0.9839098130	0.9985	38253.45	0.102030	17628.6936	225.06	128
+SparseHNSW+TopK	M=32 efC=800 ef=800 alpha=0.85 beta=8 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline16	0.9902382782	0.9990	21154.59	0.184499	17628.5958	225.08	128
+SparseHNSW+TopK	M=32 efC=800 ef=1600 alpha=0.85 beta=8 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline16	0.9924160902	0.9992	12226.14	0.319234	17628.5958	225.08	128
+SparseHNSW+TopK+Gap	M=32 efC=200 ef=30 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 gap=0.3 slots=384 layout=inline8	0.8036894696	0.8983	98597.95	0.039585	4825.1829	225.10	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=30 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 gap=0.1 slots=384 layout=inline8	0.8897514732	0.9541	94334.61	0.041374	17628.6936	225.06	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=40 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 gap=0.2 slots=384 layout=inline8	0.9013066872	0.9598	89773.67	0.043476	17628.6936	225.06	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=50 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 gap=0.15 slots=384 layout=inline8	0.9160133231	0.9664	85515.22	0.045641	17628.6936	225.06	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=50 alpha=0.85 beta=4 q=u8 seedT=8 seedH=8 seedS=4 gap=0.3 slots=384 layout=inline8	0.9206764028	0.9664	84445.79	0.046219	17628.6936	225.06	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=200 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384 layout=inline16	0.9310530361	0.9754	79860.05	0.048873	17628.5958	225.08	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=100 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384 layout=inline8	0.9440686651	0.9790	77021.75	0.050674	17628.6936	225.06	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=400 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384 layout=inline8	0.9503202665	0.9828	75356.22	0.051794	17628.6936	225.06	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=400 alpha=0.85 beta=4 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384 layout=inline8	0.9604150653	0.9872	67637.12	0.057705	17628.6936	225.06	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=200 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 gap=0.1 slots=384 layout=inline16	0.9706123495	0.9910	60551.06	0.064458	17628.5958	225.08	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=400 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 gap=0.15 slots=384 layout=inline8	0.9809633615	0.9972	48213.16	0.080953	17628.6936	225.06	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=800 alpha=0.85 beta=8 q=u8 seedT=8 seedH=8 seedS=4 gap=0.2 slots=384 layout=inline16	0.9900333077	0.9990	23674.92	0.164858	17628.5958	225.08	128
+SparseHNSW+TopK+Gap	M=32 efC=800 ef=1600 alpha=0.85 beta=8 q=u8 seedT=8 seedH=8 seedS=4 gap=0.3 slots=384 layout=inline16	0.9923648476	0.9992	13233.02	0.294944	17628.5958	225.08	128
+SparseHNSW-off	M=32 efC=200 ef=10 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 slots=384	0.8064821932	0.8996	94444.18	0.041326	4826.7288	224.04	128
+SparseHNSW-off	M=32 efC=200 ef=40 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 slots=384	0.8300538048	0.9144	89549.16	0.043585	4826.7288	224.04	128
+SparseHNSW-off	M=32 efC=800 ef=20 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 slots=384	0.8883935434	0.9541	87875.72	0.044415	17630.2585	224.03	128
+SparseHNSW-off	M=32 efC=800 ef=30 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 slots=384	0.8918524212	0.9541	86882.00	0.044923	17630.2585	224.03	128
+SparseHNSW-off	M=32 efC=800 ef=20 alpha=0.85 beta=4 q=u8 seedT=8 seedH=8 seedS=4 slots=384	0.9088137330	0.9608	84168.98	0.046371	17630.2585	224.03	128
+SparseHNSW-off	M=32 efC=800 ef=50 alpha=0.85 beta=4 q=u8 seedT=8 seedH=8 seedS=4 slots=384	0.9236228542	0.9675	81072.66	0.048142	17630.2585	224.03	128
+SparseHNSW-off	M=32 efC=800 ef=10 alpha=0.85 beta=8 q=u8 seedT=8 seedH=8 seedS=4 slots=384	0.9507814502	0.9810	70162.51	0.055628	17630.2585	224.03	128
+SparseHNSW-off	M=32 efC=800 ef=200 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 slots=384	0.9712016398	0.9933	50432.22	0.077391	17630.2585	224.03	128
+SparseHNSW-off	M=32 efC=800 ef=400 alpha=0.85 beta=5 q=u8 seedT=8 seedH=8 seedS=4 slots=384	0.9867281578	0.9982	33295.80	0.117222	17630.2585	224.03	128
+SparseHNSW-off	M=32 efC=800 ef=800 alpha=0.85 beta=5 q=u8 seedT=8 seedH=8 seedS=4 slots=384	0.9900076864	0.9990	20105.91	0.194122	17630.2585	224.03	128
+SparseHNSW-off	M=32 efC=800 ef=1600 alpha=0.85 beta=8 q=u8 seedT=8 seedH=8 seedS=4 slots=384	0.9924673328	0.9992	11200.26	0.348474	17630.2585	224.03	128

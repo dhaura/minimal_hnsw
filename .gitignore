@@ -71,6 +71,10 @@ Makefile
 sparse/scripts/**/logs/
 sparse/baselines/**/logs/
 
+# Local-only rebuild check (the renamed build vs the paper binary): its scripts and results stay out of the repo
+sparse/scripts/checks/
+sparse/scripts/results/checks/
+
 # Other library files (faiss, GrassRMA, vsag and pyanns are nested git repos, so ignore the folders;
 # sparse/baselines/fetch_baselines.sh clones the baseline ones)
 dense/hnswlib/*

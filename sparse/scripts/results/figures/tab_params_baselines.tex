@@ -1,0 +1,27 @@
+% Parameters swept per baseline (build x search grid). Needs booktabs and array. Source: params.md.
+\begin{table*}[t]
+\centering
+\small
+\caption{Parameters swept per baseline. The last column lists MS MARCO v2 values where they differ.}
+\label{tab:params-baselines}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.25in}>{\raggedright\arraybackslash}p{2.15in}%
+>{\raggedright\arraybackslash}p{1.45in}@{}}
+\toprule
+Method & Index (build) & Search & MS MARCO v2 \\
+\midrule
+kANNolo & $M{=}32$; $ef_C$ 200, 400, 800, 1600 & $ef$ 10--25{,}600; early exit off, 0.005--0.25 & $ef_C$ 400, 800, 1600 \\
+\addlinespace
+GrassRMA & $M{=}32$; $ef_C$ 200, 400, 800, 1600 & $ef$ 10--12{,}800 & $ef_C$ 200, 800, 1600; $ef$ 20--6{,}400 \\
+\addlinespace
+PyANNS & $R{=}32$ with $L$ 200, 400, 800, 1600; $R$ 48, 64 with $L{=}800$ & $ef$ 80--4{,}800; budget 0.005--1.0 &
+  not run \\
+\addlinespace
+SEISMIC & postings 500--6{,}000; summary energy 0.4--0.8; centroid fraction 0.05--0.4; max fraction 6; doc cut 15;
+  $k$NN graph 0 or 16 & query cut 1--50; heap factor 0.7--1.0; $k$NN neighbors 0, 4, 8, 16 & postings
+  6{,}000--128{,}000; max fraction 3, 6; doc cut 5--40; no $k$NN graph \\
+\addlinespace
+SINDI & window 50{,}000; reordering on; no quantization & doc prune 0--0.9; query prune 0--0.9; candidates
+  10--5{,}000 & candidates 10--100{,}000 \\
+\bottomrule
+\end{tabular}
+\end{table*}

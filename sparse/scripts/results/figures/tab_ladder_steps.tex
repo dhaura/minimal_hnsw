@@ -1,0 +1,15 @@
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{MS MARCO v1} & \multicolumn{4}{c}{NQ} \\
+Recall@10 & 0.92 & 0.95 & 0.98 & 0.99 & 0.92 & 0.95 & 0.98 & 0.99 \\
+\midrule
+SS-HC & -- & -- & -- & -- & -- & -- & -- & -- \\
+SD-HC & 1.48$\times$ & 1.37$\times$ & 1.37$\times$ & 1.36$\times$ & 1.17$\times$ & 1.06$\times$ & 1.08$\times$ & 1.08$\times$ \\
+SD-QC & 1.24$\times$ & 1.22$\times$ & 1.20$\times$ & 1.17$\times$ & 1.41$\times$ & 1.39$\times$ & 1.31$\times$ & 1.27$\times$ \\
+SD-QF & 1.55$\times$ & 1.73$\times$ & 1.71$\times$ & 1.72$\times$ & 1.27$\times$ & 1.31$\times$ & 1.37$\times$ & 1.35$\times$ \\
+SD-QF-P & 1.04$\times$ & 1.18$\times$ & 1.02$\times$ & 1.05$\times$ & 1.19$\times$ & 1.18$\times$ & 1.08$\times$ & 1.07$\times$ \\
++ gap stop & 1.05$\times$ & 1.03$\times$ & 1.13$\times$ & 1.20$\times$ & 1.02$\times$ & 1.01$\times$ & 1.13$\times$ & 1.19$\times$ \\
+\bottomrule
+\end{tabular}
+% Speedup of each step over the previous step at matched recall (64 threads); R0-R4 no early stop,
+% last row = gap stop added to SD-QF-P. dagger: below the step's lowest reached recall.

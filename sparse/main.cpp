@@ -1,9 +1,9 @@
-// sparse_hnsw_demo: one build, one search at a single (ef, alpha, beta) point; prints recall and timing
-// and appends a summary row to results_csv. Built a second time as sparse_hnsw_demo_distlog
-// (SPARSE_HNSW_DIST_LOG), where the dist_log_* arguments write the per-call overlap log.
+// sparse_hnsw_demo: an end-to-end example of the index. It builds one index (with optional mass-ratio pruning,
+// 8-bit rows and seeds), searches every query once with one ef and beta, prints recall and timing, and appends a row
+// to the results CSV.
+
 #include "sparse_hnsw.h"
 #include "csr_matrix.h"
-#include "dist_log.h"
 #include <unordered_set>
 #include <algorithm>
 #include <iostream>
@@ -67,23 +67,6 @@ float calculate_recall(const std::vector<uint32_t> &predicted_labels, uint32_t *
         }
 
         total_hits += hit_count;
-
-        // if (i == 0)
-        // {
-        //     // print results and gt.
-        //     std::cout << "Query label: " << query_label << "\n";
-        //     std::cout << "Predicted IDs: ";
-        //     for (int pid : pred_ids)
-        //     {
-        //         std::cout << pid << " ";
-        //     }
-        //     std::cout << "\nGround Truth IDs: ";
-        //     for (int gt_pid : gt_neighbors)
-        //     {
-        //         std::cout << gt_pid << " ";
-        //     }
-        //     std::cout << std::endl;
-        // }
     }
 
     return static_cast<double>(total_hits) / (static_cast<double>(num_queries) * k);
@@ -97,16 +80,11 @@ int main(int argc, char *argv[]) {
         std::cerr << "Usage: " << argv[0]
                   << " <M> <ef_construction> <ef> <alpha> <beta> <input_filepath> <query_filepath> <gt_filepath>"
                      " <results_csv_path> [quantize=0] [seed_top_k=0] [seed_terms=0] [seed_per_term=1]"
-                     " [dist_log_csv=off] [dist_log_stride=1]"
-                     " [dist_hist_csv=off] [dist_hist_bins=100]"
-                     " [dist_log_matrix=pruned|unpruned]"
-                     " [dist_query_hist_csv=off]"
-                     " [slot_size=320] [layout_ab=0]"
+                     " [slot_size=384] [layout_ab=0]"
                   << std::endl;
         return 1;
     }
 
-    // Parse command line arguments into variables.
     int M = std::stoi(argv[1]);
     int ef_construction = std::stoi(argv[2]);
     int ef = std::stoi(argv[3]);
@@ -120,54 +98,24 @@ int main(int argc, char *argv[]) {
     int seed_top_k = (argc > 11) ? std::stoi(argv[11]) : 0;
     int seed_terms = (argc > 12) ? std::stoi(argv[12]) : 0;
     int seed_per_term = (argc > 13) ? std::stoi(argv[13]) : 1;
-    // Per-distance-call overlap/candidate-insertion log. Only honoured in a
-    // SPARSE_HNSW_DIST_LOG build.
-    auto off = [](const std::string &v) { return v.empty() || v == "off" || v == "none"; };
-    std::string dist_log_csv = (argc > 14) ? argv[14] : "";
-    int dist_log_stride = (argc > 15) ? std::max(1, std::stoi(argv[15])) : 1;
-    std::string dist_hist_csv = (argc > 16) ? argv[16] : "";
-    int dist_hist_bins = (argc > 17) ? std::max(1, std::stoi(argv[17])) : 100;
-    std::string dist_log_matrix = (argc > 18) ? argv[18] : "pruned";
-    std::string dist_query_hist_csv = (argc > 19) ? argv[19] : "";
-    // Quantized row layout: fixed-size slots (default 320 B) or 0 for the
-    // packed, offset-indexed rows.
-    const int slot_size = (argc > 20) ? std::stoi(argv[20]) : static_cast<int>(SPARSE_HNSW::kDefaultSlotSize);
-    // layout_ab=1 times both on the same graph,
-    // alternating runs, and checks that their predictions are identical.
-    const bool layout_ab = (argc > 21) && (std::stoi(argv[21]) != 0);
+    const int slot_size = (argc > 14) ? std::stoi(argv[14]) : static_cast<int>(SPARSE_HNSW::kDefaultSlotSize);
+    // layout_ab=1 also times packed rows against slots on the same graph and checks that both give the same results.
+    const bool layout_ab = (argc > 15) && (std::stoi(argv[15]) != 0);
     if (slot_size < 0 || slot_size % 64 != 0 || (layout_ab && (!quantize || slot_size == 0))) {
         std::cerr << "slot_size must be 0 or a multiple of 64; layout_ab needs quantize=1 and slot_size>0\n";
         return 1;
     }
-#ifdef SPARSE_HNSW_DIST_LOG
-    if (layout_ab) {
-        std::cerr << "layout_ab is not supported in dist-log builds (extra runs would be logged)\n";
-        return 1;
-    }
-#endif
 
     int num_omp_threads = omp_get_max_threads();
     std::cout << "Number of OpenMP threads: " << num_omp_threads << "\n";
 
-    // Read a sparse dataset from file.
     CSRMatrix *datamatrix = new CSRMatrix(input_filepath, true);
     int dim = datamatrix->ncol;
     int num_points = datamatrix->nrow;
 
-    // std::cout << "Applying Hilbert ordering before index construction...\n";
-    // auto start_reorder_time = std::chrono::steady_clock::now();
-    // std::vector<uint32_t> old_to_new;
-    // std::vector<uint32_t> new_to_old;
-    // HilbertOrdering::reorderDataset(points, old_to_new, new_to_old);
-    // auto end_reorder_time = std::chrono::steady_clock::now();
-    // auto reorder_time = std::chrono::duration_cast<std::chrono::microseconds>(end_reorder_time - start_reorder_time);
-    // std::cout << "Hilbert pre-order completed in " << reorder_time.count() << " microseconds\n";
-
     auto start_index_time = std::chrono::steady_clock::now();
 
-    // Create SPARSE_HNSW index.
     SPARSE_HNSW index(dim, datamatrix, M, ef_construction, num_points, alpha, beta);
-    // index.setLabelRemapping(std::move(old_to_new), std::move(new_to_old));
 
     CSRMatrix *pruned_datamatrix = nullptr;
     std::chrono::microseconds prune_time{0};
@@ -188,14 +136,13 @@ int main(int argc, char *argv[]) {
         std::cout << "No pruning applied (alpha = 1.0)\n";
     }
 
-    // Add points from the dataset to the index.
     std::cout << "Adding points to the index...\n";
 
     index.addPointsBatch(num_points);
 
     auto end_index_time = std::chrono::steady_clock::now();
-    // Indexing time = everything needed before the first query: pruning and graph
-    // build here, plus quantized rows and the seed table below. Loading excluded.
+    // Indexing time is all the work before the first query which includes pruning, building the graph, the 8-bit rows and the
+    // seed table below. Loading the data is not included.
     auto index_time = std::chrono::duration_cast<std::chrono::microseconds>(end_index_time - start_index_time);
 
     std::cout << "Added " << num_points << " points to the index in " << index_time.count() << " microseconds.\n";
@@ -232,7 +179,6 @@ int main(int argc, char *argv[]) {
                   << seed_per_term << " docs\n";
     }
 
-    // Search for nearest neighbors.
     std::cout << "\nSearching for k-nearest neighbors...\n";
 
     CSRMatrix *querymatrix = new CSRMatrix(query_filepath, true);
@@ -243,41 +189,6 @@ int main(int argc, char *argv[]) {
     uint32_t n, k;
     get_gt(gt_filepath, I, n, k);
 
-#ifdef SPARSE_HNSW_DIST_LOG
-    if (dist_log_matrix != "pruned" && dist_log_matrix != "unpruned") {
-        std::cerr << "dist_log_matrix must be 'pruned' or 'unpruned', got '" << dist_log_matrix << "'\n";
-        return 1;
-    }
-    index.setDistLogUseOriginalMatrix(dist_log_matrix == "unpruned");
-    const bool want_rows = !off(dist_log_csv);
-    const bool want_hist = !off(dist_hist_csv);
-    const bool want_query_hist = !off(dist_query_hist_csv);
-    if (want_rows || want_hist || want_query_hist) {
-        if (!dist_log::open(want_rows ? dist_log_csv.c_str() : nullptr, static_cast<uint32_t>(dist_log_stride),
-                            want_hist ? dist_hist_csv.c_str() : nullptr, static_cast<uint32_t>(dist_hist_bins),
-                            want_query_hist ? dist_query_hist_csv.c_str() : nullptr)) {
-            std::cerr << "Failed to open dist-log CSV '" << dist_log_csv << "'\n";
-            return 1;
-        }
-        if (want_rows) {
-            std::cout << "Logging per-call rows to " << dist_log_csv << " (every " << dist_log_stride << " queries)\n";
-        }
-        if (want_hist) {
-            std::cout << "Logging " << dist_hist_bins << "-bin histogram to " << dist_hist_csv << " (all queries; "
-                      << dist_log_matrix << " document rows)\n";
-        }
-        if (want_query_hist) {
-            std::cout << "Logging " << dist_hist_bins << "-bin query-normalized histogram to " << dist_query_hist_csv
-                      << " (all queries; " << dist_log_matrix << " document rows)\n";
-        }
-    }
-#else
-    if (!off(dist_log_csv) || !off(dist_hist_csv) || !off(dist_query_hist_csv)) {
-        std::cerr << "warning: dist-log args given but this binary was built "
-                     "without SPARSE_HNSW_DIST_LOG; ignoring.\n";
-    }
-#endif
-
     auto start_query_time = std::chrono::steady_clock::now();
 
     std::vector<uint32_t> pred_lables;
@@ -285,7 +196,7 @@ int main(int argc, char *argv[]) {
     index.searchKNNBatch(querymatrix, query_count, k, ef, pred_lables);
 
     if (layout_ab) {
-        // Alternate layouts each round so drift hits both equally; slotted last.
+        // Alternate the two layouts so any drift affects both equally; the last run uses slots.
         std::vector<uint32_t> labels[2];
         std::vector<double> secs[2];
         for (int r = 0; r < 10; ++r) {
@@ -307,21 +218,6 @@ int main(int argc, char *argv[]) {
         std::cout << "Layout A/B speedup (slotted / packed): " << secs[0][2] / secs[1][2] << "x\n";
         index.setSlottedRows(true);
     }
-
-#ifdef SPARSE_HNSW_DIST_LOG
-    // Drains every worker Buffer, fcloses the per-row CSV, then writes the
-    // merged histogram. After the search threads are done, so nothing is
-    // still appending.
-    dist_log::close();
-    if (dist_log::totalCalls()) {
-        std::cout << "Distance calls: " << dist_log::totalCalls() << " | entries streamed: " << dist_log::totalEntries()
-                  << " | unused: " << dist_log::totalUnused() << " (" << std::fixed << std::setprecision(2)
-                  << (100.0 * dist_log::totalUnused() / dist_log::totalEntries())
-                  << "%) | zero-overlap calls: " << dist_log::zeroOverlap()
-                  << " | added to candidate list: " << dist_log::addedCalls() << " (" << std::setprecision(2)
-                  << (100.0 * dist_log::addedCalls() / dist_log::totalCalls()) << "%)\n";
-    }
-#endif
 
     auto end_query_time = std::chrono::steady_clock::now();
     auto query_time = std::chrono::duration_cast<std::chrono::microseconds>(end_query_time - start_query_time);
