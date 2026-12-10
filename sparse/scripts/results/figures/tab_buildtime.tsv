@@ -1,0 +1,52 @@
+dataset	recall	method	index_sec	qps	point_recall	params	cheapest_index_sec
+msmarco_full	0.9000	GrassRMA	2079.6672	37646.1189	0.9183	M=32 efC=400 ef=50	929.0219
+msmarco_full	0.9000	PyANNS	2495.6648	57621.5410	0.9030	graph=msmarco_full_R32_L800 ef=80 budget=0.15	1406.0463
+msmarco_full	0.9000	SEISMIC	129.5654	134425.6373	0.9065	n_postings=2000 summary_energy=0.6 centroid_fraction=0.2 max_fraction=6.0 doc_cut=15 nknn=16 n_knn=4 sorted=True query_cut=2 heap_factor=1.0	79.1030
+msmarco_full	0.9000	SINDI	56.1978	35695.6600	0.9039	doc_prune=0.4 query_prune=0.9 n_cand=200	50.2061
+msmarco_full	0.9000	SparseHNSW	317.9974	452218.9800	0.9052	M=32 efC=200 ef=25 alpha=0.7 beta=3 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline8	289.0684
+msmarco_full	0.9000	kANNolo	1372.5852	117775.1167	0.9067	m=32 efC=400 ef=10 eet=0.05	527.8730
+msmarco_full	0.9500	GrassRMA	4267.1580	19694.7549	0.9664	M=32 efC=800 ef=100	929.0219
+msmarco_full	0.9500	PyANNS	4531.9840	32136.7448	0.9532	graph=msmarco_full_R32_L1600 ef=150 budget=0.1	1406.0463
+msmarco_full	0.9500	SEISMIC	129.5654	117939.0818	0.9611	n_postings=2000 summary_energy=0.6 centroid_fraction=0.2 max_fraction=6.0 doc_cut=15 nknn=16 n_knn=16 sorted=True query_cut=3 heap_factor=1.0	121.5106
+msmarco_full	0.9500	SINDI	56.1978	22691.8100	0.9534	doc_prune=0.4 query_prune=0.9 n_cand=1000	50.2061
+msmarco_full	0.9500	SparseHNSW	1712.5944	338966.5900	0.9513	M=32 efC=800 ef=20 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384 layout=inline8	289.0684
+msmarco_full	0.9500	kANNolo	1372.5852	79108.7827	0.9523	m=32 efC=400 ef=10 eet=0.1	527.8730
+msmarco_full	0.9900	GrassRMA	8279.1409	5314.2711	0.9918	M=32 efC=1600 ef=400	929.0219
+msmarco_full	0.9900	PyANNS	3558.7343	3491.0648	0.9901	graph=msmarco_full_R48_L800 ef=1200 budget=0.07	2495.6648
+msmarco_full	0.9900	SEISMIC	462.6953	69430.3210	0.9913	n_postings=6000 summary_energy=0.8 centroid_fraction=0.4 max_fraction=6.0 doc_cut=15 nknn=0 n_knn=0 sorted=True query_cut=3 heap_factor=1.0	122.1132
+msmarco_full	0.9900	SINDI	54.5847	12400.1600	0.9966	doc_prune=0.5 query_prune=0.7 n_cand=1000	53.0723
+msmarco_full	0.9900	SparseHNSW	3239.3186	118112.9000	0.9901	M=32 efC=1600 ef=200 alpha=0.85 beta=4 q=u8 seedT=8 seedH=8 seedS=4 gap=0.1 slots=384 layout=inline8	875.4020
+msmarco_full	0.9900	kANNolo	7290.5818	37021.6061	0.9903	m=32 efC=1600 ef=50 eet=0.05	527.8730
+nq_splade	0.9000	GrassRMA	469.2028	29942.3677	0.9003	M=32 efC=200 ef=50	469.2028
+nq_splade	0.9000	PyANNS	1942.4018	35859.0709	0.9025	graph=nq_splade_R32_L1600 ef=80 budget=0.2	688.3337
+nq_splade	0.9000	SEISMIC	94.6754	112413.5709	0.9141	n_postings=2000 summary_energy=0.6 centroid_fraction=0.2 max_fraction=6.0 doc_cut=15 nknn=16 n_knn=8 sorted=True query_cut=2 heap_factor=1.0	55.0158
+nq_splade	0.9000	SINDI	20.0619	54444.5100	0.9252	doc_prune=0.6 query_prune=0.7 n_cand=200	19.0392
+nq_splade	0.9000	SparseHNSW	141.8914	278589.3000	0.9039	M=32 efC=200 ef=30 alpha=0.7 beta=3 q=u8 seedT=8 seedH=8 seedS=4 slots=384 layout=inline16	114.7851
+nq_splade	0.9000	kANNolo	319.2990	55685.2889	0.9158	m=32 efC=200 ef=10 eet=0.1	319.2990
+nq_splade	0.9500	GrassRMA	1044.2558	14680.9319	0.9561	M=32 efC=400 ef=100	469.2028
+nq_splade	0.9500	PyANNS	1942.4018	22645.1300	0.9506	graph=nq_splade_R32_L1600 ef=150 budget=0.07	688.3337
+nq_splade	0.9500	SEISMIC	94.6754	95061.5237	0.9623	n_postings=2000 summary_energy=0.6 centroid_fraction=0.2 max_fraction=6.0 doc_cut=15 nknn=16 n_knn=16 sorted=True query_cut=3 heap_factor=1.0	55.0158
+nq_splade	0.9500	SINDI	20.5937	36665.6800	0.9685	doc_prune=0.5 query_prune=0.7 n_cand=200	19.5838
+nq_splade	0.9500	SparseHNSW	156.8769	144914.1500	0.9501	M=32 efC=200 ef=200 alpha=0.75 beta=4 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384 layout=inline16	127.6702
+nq_splade	0.9500	kANNolo	1904.0639	37083.4040	0.9502	m=32 efC=800 ef=20 eet=0.05	319.2990
+nq_splade	0.9900	GrassRMA	3620.9357	3799.8835	0.9912	M=32 efC=1600 ef=400	469.2028
+nq_splade	0.9900	PyANNS	2201.4018	3632.2119	0.9903	graph=nq_splade_R64_L800 ef=600 budget=0.15	688.3337
+nq_splade	0.9900	SEISMIC	94.6754	60472.2515	0.9909	n_postings=2000 summary_energy=0.6 centroid_fraction=0.2 max_fraction=6.0 doc_cut=15 nknn=16 n_knn=16 sorted=True query_cut=5 heap_factor=0.9	86.6039
+nq_splade	0.9900	SINDI	20.5937	21665.8600	0.9908	doc_prune=0.5 query_prune=0.7 n_cand=1000	20.0619
+nq_splade	0.9900	SparseHNSW	1111.1568	36344.1100	0.9903	M=64 efC=800 ef=1600 alpha=0.85 beta=4 q=u8 seedT=8 seedH=8 seedS=4 gap=0.1 slots=384 layout=inline16	194.5692
+nq_splade	0.9900	kANNolo	3695.9474	11809.9118	0.9917	m=32 efC=1600 ef=50 eet=0.1	319.2990
+msmarco_v2_splade	0.9000	GrassRMA	100163.2012	40675.7294	0.9101	M=32 efC=1600 ef=50	12816.4141
+msmarco_v2_splade	0.9000	SEISMIC	2475.7158	43471.2861	0.9056	n_postings=36000 summary_energy=0.6 centroid_fraction=0.2 max_fraction=3.0 doc_cut=15 nknn=0 n_knn=0 sorted=False query_cut=3 heap_factor=1.0	1454.1826
+msmarco_v2_splade	0.9000	SINDI	829.3976	4871.8400	0.9205	doc_prune=0.6 query_prune=0.9 n_cand=5000	785.7407
+msmarco_v2_splade	0.9000	SparseHNSW	17628.6936	89773.6700	0.9013	M=32 efC=800 ef=40 alpha=0.85 beta=2 q=u8 seedT=8 seedH=8 seedS=4 gap=0.2 slots=384 layout=inline8	4825.0976
+msmarco_v2_splade	0.9000	kANNolo	81715.7312	69371.4321	0.9021	m=32 efC=1600 ef=10 eet=0.05	16391.3724
+msmarco_v2_splade	0.9500	GrassRMA	100163.2012	14252.7088	0.9705	M=32 efC=1600 ef=200	12816.4141
+msmarco_v2_splade	0.9500	SEISMIC	3354.4677	37248.9148	0.9512	n_postings=24000 summary_energy=0.6 centroid_fraction=0.4 max_fraction=6.0 doc_cut=15 nknn=0 n_knn=0 sorted=True query_cut=5 heap_factor=0.9	2044.6105
+msmarco_v2_splade	0.9500	SINDI	809.0583	2606.6000	0.9673	doc_prune=0.7 query_prune=0.7 n_cand=5000	809.0583
+msmarco_v2_splade	0.9500	SparseHNSW	17628.6936	75356.2200	0.9503	M=32 efC=800 ef=400 alpha=0.85 beta=3 q=u8 seedT=8 seedH=8 seedS=4 gap=0.05 slots=384 layout=inline8	4825.0976
+msmarco_v2_splade	0.9500	kANNolo	81715.7312	39814.1265	0.9607	m=32 efC=1600 ef=10 eet=0.1	16391.3724
+msmarco_v2_splade	0.9900	GrassRMA	100163.2012	1144.3842	0.9908	M=32 efC=1600 ef=3200	100163.2012
+msmarco_v2_splade	0.9900	SEISMIC	4570.2622	16628.2659	0.9913	n_postings=48000 summary_energy=0.8 centroid_fraction=0.2 max_fraction=6.0 doc_cut=15 nknn=0 n_knn=0 sorted=False query_cut=3 heap_factor=1.0	2475.7158
+msmarco_v2_splade	0.9900	SINDI	856.4825	1647.4600	0.9927	doc_prune=0.5 query_prune=0.7 n_cand=5000	851.5012
+msmarco_v2_splade	0.9900	SparseHNSW	17628.5958	23674.9200	0.9900	M=32 efC=800 ef=800 alpha=0.85 beta=8 q=u8 seedT=8 seedH=8 seedS=4 gap=0.2 slots=384 layout=inline16	17628.5958
+msmarco_v2_splade	0.9900	kANNolo	81715.7312	7061.6025	0.9902	m=32 efC=1600 ef=200 eet=0.1	16391.3724

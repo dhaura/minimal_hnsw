@@ -1,0 +1,217 @@
+PROF config M=32 efC=1600 ef=100 alpha=0.85 beta=3 k=10 nq=6980 build_threads=64 dim=30109 npoints=8841823
+PROF q_dense_KB=117.613 avg_row_bytes=507.225
+PROF prune_s=59.6055 nnz_before=1121199371 nnz_after=548854418 keep_frac=0.489524 avg_row_bytes_pruned=248.299
+PROF build_s=3209.13
+PROF quantize_s=0.4387 quant_MiB=3238.7 fp16_row_bytes=248.299 u8_row_bytes=376.086 row_byte_ratio=0.660219
+PROF seed_s=5.23635 seed_KiB=940.906 seed_top_k=8 seed_terms=8 seed_per_term=4
+PROF quantized=1 seeding=1 patience=0 slot_size=384 inline_k=0 stop_gap=-1 kernel=dense
+
+PROF rung=merge ef=123 slotted=1 slots_top_k=0
+
+PROF mode=batch search_threads=64 nq=6980 k=10 k_hat=30 ef=123 alpha=0.85 beta=3
+PROF search_s=0.211021 qps=33077.2 recall=98.9814
+PROF ndist=28258514 bytes=7344528092 ndist_per_query=4048.5 bytes_per_query=1.05222e+06
+PROF ns_per_dist=7.46753 achieved_GBps=34.8047 GBps_per_thread=0.543823
+PROF graph_bytes=153651704 graph_frac_of_bytes=0.0204919
+PROF refine_ndist=209400 refine_bytes=107665488 refine_frac_of_ndist=0.00735565 refine_frac_of_bytes=0.0144475
+PROF total_bytes=7605845284 total_GBps=36.043
+PROF lines_per_query=20234.3 gate_checks_per_query=0 gate_rejects_per_query=0
+PROF perq_recall_min=0 p5=0.9 p10=1 share_eq1=0.945845 share_ge09=0.98553
+
+PROF mode=batch search_threads=64 nq=6980 k=10 k_hat=30 ef=123 alpha=0.85 beta=3
+PROF search_s=0.212757 qps=32807.3 recall=98.9814
+PROF ndist=28258514 bytes=7344528092 ndist_per_query=4048.5 bytes_per_query=1.05222e+06
+PROF ns_per_dist=7.52897 achieved_GBps=34.5207 GBps_per_thread=0.539385
+PROF graph_bytes=153651704 graph_frac_of_bytes=0.0204919
+PROF refine_ndist=209400 refine_bytes=107665488 refine_frac_of_ndist=0.00735565 refine_frac_of_bytes=0.0144475
+PROF total_bytes=7605845284 total_GBps=35.7489
+PROF lines_per_query=20234.3 gate_checks_per_query=0 gate_rejects_per_query=0
+PROF perq_recall_min=0 p5=0.9 p10=1 share_eq1=0.945845 share_ge09=0.98553
+
+PROF mode=replay search_threads=64 nq=6980 k=10 k_hat=30 ef=123 alpha=0.85 beta=3
+PROF recorded=28258514
+PROF full_s=0.209667 overhead_s=0.0150461 distance_s=0.194621
+PROF distance_share=0.928238 overhead_share=0.0717618
+PROF split distance_s=0.194621 gate_s=0 traversal_s=0.0150461 gate_decisions=0 gate_replay_ndist_match=1
+PROF ndist=28258514 ns_per_dist_true=6.88715 ns_per_dist_naive=7.41959
+PROF vec_bytes=7344528092 graph_bytes=153651704 graph_frac_of_bytes=0.0204919
+PROF replay_ndist=28258514 ndist_match=1
+PROF note=replay_includes_query_scatter_in_overhead
+
+PROF mode=replay search_threads=1 nq=2000 k=10 k_hat=30 ef=123 alpha=0.85 beta=3
+PROF recorded=8022446
+PROF full_s=3.14289 overhead_s=0.183008 distance_s=2.95988
+PROF distance_share=0.941771 overhead_share=0.0582292
+PROF split distance_s=2.95988 gate_s=0 traversal_s=0.183008 gate_decisions=0 gate_replay_ndist_match=1
+PROF ndist=8022446 ns_per_dist_true=368.95 ns_per_dist_naive=391.762
+PROF vec_bytes=2068545560 graph_bytes=43693884 graph_frac_of_bytes=0.020686
+PROF replay_ndist=8022446 ndist_match=1
+PROF note=replay_includes_query_scatter_in_overhead
+
+PROF rung=dense-fp16 ef=124 slotted=1 slots_top_k=0
+
+PROF mode=batch search_threads=64 nq=6980 k=10 k_hat=30 ef=124 alpha=0.85 beta=3
+PROF search_s=0.138055 qps=50559.5 recall=98.9871
+PROF ndist=28452591 bytes=7395112844 ndist_per_query=4076.3 bytes_per_query=1.05947e+06
+PROF ns_per_dist=4.85211 achieved_GBps=53.5664 GBps_per_thread=0.836974
+PROF graph_bytes=154816264 graph_frac_of_bytes=0.0205057
+PROF refine_ndist=209400 refine_bytes=107665032 refine_frac_of_ndist=0.00730584 refine_frac_of_bytes=0.01435
+PROF total_bytes=7657594140 total_GBps=55.4676
+PROF lines_per_query=20373.6 gate_checks_per_query=0 gate_rejects_per_query=0
+PROF perq_recall_min=0 p5=0.9 p10=1 share_eq1=0.946275 share_ge09=0.98553
+
+PROF mode=batch search_threads=64 nq=6980 k=10 k_hat=30 ef=124 alpha=0.85 beta=3
+PROF search_s=0.152938 qps=45639.5 recall=98.9871
+PROF ndist=28452591 bytes=7395112844 ndist_per_query=4076.3 bytes_per_query=1.05947e+06
+PROF ns_per_dist=5.37518 achieved_GBps=48.3538 GBps_per_thread=0.755528
+PROF graph_bytes=154816264 graph_frac_of_bytes=0.0205057
+PROF refine_ndist=209400 refine_bytes=107665032 refine_frac_of_ndist=0.00730584 refine_frac_of_bytes=0.01435
+PROF total_bytes=7657594140 total_GBps=50.07
+PROF lines_per_query=20373.6 gate_checks_per_query=0 gate_rejects_per_query=0
+PROF perq_recall_min=0 p5=0.9 p10=1 share_eq1=0.946275 share_ge09=0.98553
+
+PROF mode=replay search_threads=64 nq=6980 k=10 k_hat=30 ef=124 alpha=0.85 beta=3
+PROF recorded=28452591
+PROF full_s=0.150288 overhead_s=0.015118 distance_s=0.13517
+PROF distance_share=0.899407 overhead_share=0.100593
+PROF split distance_s=0.13517 gate_s=0 traversal_s=0.015118 gate_decisions=0 gate_replay_ndist_match=1
+PROF ndist=28452591 ns_per_dist_true=4.75072 ns_per_dist_naive=5.28206
+PROF vec_bytes=7395112844 graph_bytes=154816264 graph_frac_of_bytes=0.0205057
+PROF replay_ndist=28452591 ndist_match=1
+PROF note=replay_includes_query_scatter_in_overhead
+
+PROF mode=replay search_threads=1 nq=2000 k=10 k_hat=30 ef=124 alpha=0.85 beta=3
+PROF recorded=8078454
+PROF full_s=1.06614 overhead_s=0.185445 distance_s=0.880698
+PROF distance_share=0.82606 overhead_share=0.17394
+PROF split distance_s=0.880698 gate_s=0 traversal_s=0.185445 gate_decisions=0 gate_replay_ndist_match=1
+PROF ndist=8078454 ns_per_dist_true=109.018 ns_per_dist_naive=131.974
+PROF vec_bytes=2083039320 graph_bytes=44030880 graph_frac_of_bytes=0.0207002
+PROF replay_ndist=8078454 ndist_match=1
+PROF note=replay_includes_query_scatter_in_overhead
+
+PROF rung=packed ef=125 slotted=0 slots_top_k=0
+
+PROF mode=batch search_threads=64 nq=6980 k=10 k_hat=30 ef=125 alpha=0.85 beta=3
+PROF search_s=0.120798 qps=57782.2 recall=98.9943
+PROF ndist=28646648 bytes=5741880312 ndist_per_query=4104.1 bytes_per_query=822619
+PROF ns_per_dist=4.21684 achieved_GBps=47.5327 GBps_per_thread=0.742699
+PROF graph_bytes=155988648 graph_frac_of_bytes=0.0264483
+PROF refine_ndist=209400 refine_bytes=107662620 refine_frac_of_ndist=0.00725671 refine_frac_of_bytes=0.0184053
+PROF total_bytes=6005531580 total_GBps=49.7153
+PROF lines_per_query=16702.3 gate_checks_per_query=0 gate_rejects_per_query=0
+PROF perq_recall_min=0 p5=0.9 p10=1 share_eq1=0.946275 share_ge09=0.985673
+
+PROF mode=batch search_threads=64 nq=6980 k=10 k_hat=30 ef=125 alpha=0.85 beta=3
+PROF search_s=0.133119 qps=52434.1 recall=98.9943
+PROF ndist=28646648 bytes=5741880312 ndist_per_query=4104.1 bytes_per_query=822619
+PROF ns_per_dist=4.64695 achieved_GBps=43.1333 GBps_per_thread=0.673958
+PROF graph_bytes=155988648 graph_frac_of_bytes=0.0264483
+PROF refine_ndist=209400 refine_bytes=107662620 refine_frac_of_ndist=0.00725671 refine_frac_of_bytes=0.0184053
+PROF total_bytes=6005531580 total_GBps=45.1139
+PROF lines_per_query=16702.3 gate_checks_per_query=0 gate_rejects_per_query=0
+PROF perq_recall_min=0 p5=0.9 p10=1 share_eq1=0.946275 share_ge09=0.985673
+
+PROF mode=replay search_threads=64 nq=6980 k=10 k_hat=30 ef=125 alpha=0.85 beta=3
+PROF recorded=28646648
+PROF full_s=0.128692 overhead_s=0.0148933 distance_s=0.113799
+PROF distance_share=0.884272 overhead_share=0.115728
+PROF split distance_s=0.113799 gate_s=0 traversal_s=0.0148933 gate_decisions=0 gate_replay_ndist_match=1
+PROF ndist=28646648 ns_per_dist_true=3.97249 ns_per_dist_naive=4.49239
+PROF vec_bytes=5741880312 graph_bytes=155988648 graph_frac_of_bytes=0.0264483
+PROF replay_ndist=28646648 ndist_match=1
+PROF note=replay_includes_query_scatter_in_overhead
+
+PROF mode=replay search_threads=1 nq=2000 k=10 k_hat=30 ef=125 alpha=0.85 beta=3
+PROF recorded=8132513
+PROF full_s=0.994332 overhead_s=0.185729 distance_s=0.808603
+PROF distance_share=0.813212 overhead_share=0.186788
+PROF split distance_s=0.808603 gate_s=0 traversal_s=0.185729 gate_decisions=0 gate_replay_ndist_match=1
+PROF ndist=8132513 ns_per_dist_true=99.4284 ns_per_dist_naive=122.266
+PROF vec_bytes=1617574064 graph_bytes=44360180 graph_frac_of_bytes=0.0266919
+PROF replay_ndist=8132513 ndist_match=1
+PROF note=replay_includes_query_scatter_in_overhead
+
+PROF rung=slots ef=125 slotted=1 slots_top_k=0
+
+PROF mode=batch search_threads=64 nq=6980 k=10 k_hat=30 ef=125 alpha=0.85 beta=3
+PROF search_s=0.0757483 qps=92147.3 recall=98.9943
+PROF ndist=28646648 bytes=5741880312 ndist_per_query=4104.1 bytes_per_query=822619
+PROF ns_per_dist=2.64423 achieved_GBps=75.8021 GBps_per_thread=1.18441
+PROF graph_bytes=155988648 graph_frac_of_bytes=0.0264483
+PROF refine_ndist=209400 refine_bytes=107662620 refine_frac_of_ndist=0.00725671 refine_frac_of_bytes=0.0184053
+PROF total_bytes=6005531580 total_GBps=79.2828
+PROF lines_per_query=14796.8 gate_checks_per_query=0 gate_rejects_per_query=0
+PROF perq_recall_min=0 p5=0.9 p10=1 share_eq1=0.946275 share_ge09=0.985673
+
+PROF mode=batch search_threads=64 nq=6980 k=10 k_hat=30 ef=125 alpha=0.85 beta=3
+PROF search_s=0.0748104 qps=93302.5 recall=98.9943
+PROF ndist=28646648 bytes=5741880312 ndist_per_query=4104.1 bytes_per_query=822619
+PROF ns_per_dist=2.61149 achieved_GBps=76.7524 GBps_per_thread=1.19926
+PROF graph_bytes=155988648 graph_frac_of_bytes=0.0264483
+PROF refine_ndist=209400 refine_bytes=107662620 refine_frac_of_ndist=0.00725671 refine_frac_of_bytes=0.0184053
+PROF total_bytes=6005531580 total_GBps=80.2767
+PROF lines_per_query=14796.8 gate_checks_per_query=0 gate_rejects_per_query=0
+PROF perq_recall_min=0 p5=0.9 p10=1 share_eq1=0.946275 share_ge09=0.985673
+
+PROF mode=replay search_threads=64 nq=6980 k=10 k_hat=30 ef=125 alpha=0.85 beta=3
+PROF recorded=28646648
+PROF full_s=0.074114 overhead_s=0.0147213 distance_s=0.0593927
+PROF distance_share=0.80137 overhead_share=0.19863
+PROF split distance_s=0.0593927 gate_s=0 traversal_s=0.0147213 gate_decisions=0 gate_replay_ndist_match=1
+PROF ndist=28646648 ns_per_dist_true=2.07329 ns_per_dist_naive=2.58718
+PROF vec_bytes=5741880312 graph_bytes=155988648 graph_frac_of_bytes=0.0264483
+PROF replay_ndist=28646648 ndist_match=1
+PROF note=replay_includes_query_scatter_in_overhead
+
+PROF mode=replay search_threads=1 nq=2000 k=10 k_hat=30 ef=125 alpha=0.85 beta=3
+PROF recorded=8132513
+PROF full_s=0.769136 overhead_s=0.186181 distance_s=0.582956
+PROF distance_share=0.757935 overhead_share=0.242065
+PROF split distance_s=0.582956 gate_s=0 traversal_s=0.186181 gate_decisions=0 gate_replay_ndist_match=1
+PROF ndist=8132513 ns_per_dist_true=71.6821 ns_per_dist_naive=94.5755
+PROF vec_bytes=1617574064 graph_bytes=44360180 graph_frac_of_bytes=0.0266919
+PROF replay_ndist=8132513 ndist_match=1
+PROF note=replay_includes_query_scatter_in_overhead
+
+PROF rung=inline16 ef=127 slotted=1 slots_top_k=16
+
+PROF mode=batch search_threads=64 nq=6980 k=10 k_hat=30 ef=127 alpha=0.85 beta=3
+PROF search_s=0.0727096 qps=95998.3 recall=98.9986
+PROF ndist=23299008 bytes=4578968672 ndist_per_query=3337.97 bytes_per_query=656013
+PROF ns_per_dist=3.12072 achieved_GBps=62.9761 GBps_per_thread=0.984002
+PROF graph_bytes=158313276 graph_frac_of_bytes=0.0334186
+PROF refine_ndist=209400 refine_bytes=107658184 refine_frac_of_ndist=0.00890745 refine_frac_of_bytes=0.0229714
+PROF total_bytes=4844940132 total_GBps=66.6341
+PROF lines_per_query=12653.7 gate_checks_per_query=3788.67 gate_rejects_per_query=821.041
+PROF perq_recall_min=0 p5=0.9 p10=1 share_eq1=0.946132 share_ge09=0.985673
+
+PROF mode=batch search_threads=64 nq=6980 k=10 k_hat=30 ef=127 alpha=0.85 beta=3
+PROF search_s=0.0718469 qps=97151 recall=98.9986
+PROF ndist=23299008 bytes=4578968672 ndist_per_query=3337.97 bytes_per_query=656013
+PROF ns_per_dist=3.08369 achieved_GBps=63.7323 GBps_per_thread=0.995817
+PROF graph_bytes=158313276 graph_frac_of_bytes=0.0334186
+PROF refine_ndist=209400 refine_bytes=107658184 refine_frac_of_ndist=0.00890745 refine_frac_of_bytes=0.0229714
+PROF total_bytes=4844940132 total_GBps=67.4342
+PROF lines_per_query=12653.7 gate_checks_per_query=3788.67 gate_rejects_per_query=821.041
+PROF perq_recall_min=0 p5=0.9 p10=1 share_eq1=0.946132 share_ge09=0.985673
+
+PROF mode=replay search_threads=64 nq=6980 k=10 k_hat=30 ef=127 alpha=0.85 beta=3
+PROF recorded=23299008
+PROF full_s=0.0711944 overhead_s=0.0284226 distance_s=0.0427718
+PROF distance_share=0.600774 overhead_share=0.399226
+PROF split distance_s=0.0427718 gate_s=0.0102239 traversal_s=0.0181987 gate_decisions=26444937 gate_replay_ndist_match=1
+PROF ndist=23299008 ns_per_dist_true=1.83578 ns_per_dist_naive=3.05568
+PROF vec_bytes=4578968672 graph_bytes=158313276 graph_frac_of_bytes=0.0334186
+PROF replay_ndist=23299008 ndist_match=1
+PROF note=replay_includes_query_scatter_in_overhead
+
+PROF mode=replay search_threads=1 nq=2000 k=10 k_hat=30 ef=127 alpha=0.85 beta=3
+PROF recorded=6631440
+PROF full_s=0.811692 overhead_s=0.367306 distance_s=0.444386
+PROF distance_share=0.547481 overhead_share=0.452519
+PROF split distance_s=0.444386 gate_s=0.161182 traversal_s=0.206123 gate_decisions=7499212 gate_replay_ndist_match=1
+PROF ndist=6631440 ns_per_dist_true=67.012 ns_per_dist_naive=122.401
+PROF vec_bytes=1290423780 graph_bytes=45011556 graph_frac_of_bytes=0.0337055
+PROF replay_ndist=6631440 ndist_match=1
+PROF note=replay_includes_query_scatter_in_overhead

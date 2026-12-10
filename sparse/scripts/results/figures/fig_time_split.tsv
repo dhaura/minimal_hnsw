@@ -1,0 +1,11 @@
+dataset	rung	ef	recall	dist_us	gate_us	trav_us
+msmarco_full	merge	443	0.98	3389.88	0.00	368.34
+msmarco_full	dense-fp16	444	0.98	1876.34	0.00	369.73
+msmarco_full	packed	449	0.98	1757.44	0.00	373.42
+msmarco_full	slots	449	0.98	1023.43	0.00	371.87
+msmarco_full	inline16	452	0.98	728.83	175.28	423.87
+nq_splade	merge	266	0.98	3716.13	0.00	254.78
+nq_splade	dense-fp16	266	0.98	3215.05	0.00	248.11
+nq_splade	packed	266	0.98	2368.02	0.00	249.07
+nq_splade	slots	266	0.98	1799.95	0.00	241.81
+nq_splade	inline16	351	0.98	1263.30	198.90	384.75

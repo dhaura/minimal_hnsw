@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
-"""Convert an Anserini/Pyserini SPLADE-encoded corpus to a big-ann CSR binary.
+"""Convert an Anserini / Pyserini SPLADE-encoded corpus (msmarco_v2) to the big-ann CSR binary.
 
-Input: one or more `*.jsonl.gz` shards, one JSON object per line, as shipped in
+The input is one or more *.jsonl.gz shards with one JSON object per line, as shipped in
     https://rgw.cs.uwaterloo.ca/pyserini/data/msmarco_v2_passage_splade_pp_ed.tar
+for example
+    {"id": "msmarco_passage_06_797714185", "content": "", "vector": {"receptor": 20, "##s": 48, ...}}
+The keys of "vector" are BERT WordPiece tokens (mapped to columns through --vocab), and the values are integer
+impacts.
 
-    {"id": "msmarco_passage_06_797714185", "content": "",
-     "vector": {"receptor": 20, "##s": 48, ...}}
+The output is the layout csr_matrix.h's CSRMatrix(path, ori=true) reads, the same as the MS MARCO big-ann files:
+    int64 nrow, int64 ncol, int64 nnz,
+    int64 indptr[nrow+1], int32 indices[nnz], float32 data[nnz]
+plus a <out>.pids file with one passage id per line, in row order.
 
-    Keys of `vector` are BERT WordPiece tokens, values are integer impacts.
-
-Output: the layout csr_matrix.h's CSRMatrix(path, ori=true) reads, same as the
-    MSMARCO big-ann files:
-        int64 nrow, int64 ncol, int64 nnz,
-        int64 indptr[nrow+1], int32 indices[nnz], float32 data[nnz]
-    plus a `<out>.pids` sidecar: one passage id per line, in row order.
-
-Usage (needs `module load python` on Perlmutter):
+Usage (on Perlmutter, after module load python):
     python3 convert_splade_jsonl_to_csr.py \
         --shards 'msmarco_v2_passage_splade_pp_ed/*.jsonl.gz' \
         --vocab bert_vocab.txt --out base_v2_splade.csr --workers 64

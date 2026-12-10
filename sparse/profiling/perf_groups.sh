@@ -1,7 +1,7 @@
 #!/bin/bash
 # E2: run the hardware-counter groups against a binary that marks its region of
 # interest with perf_ctl (sparse_profile: search phase; bench_distance: the
-# selected variant's kernel; bench_scale: the dense kernel).
+# selected variant's kernel).
 #
 #   ./perf_groups.sh <command> [args...]
 #   ./perf_groups.sh taskset -c 8 ../../build-release/bin/bench_distance base.csr q.csr 2000000 3

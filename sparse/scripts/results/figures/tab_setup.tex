@@ -1,0 +1,19 @@
+% Common experimental setup (all methods). Needs booktabs and array. Source: params.md.
+\begin{table}[t]
+\centering
+\small
+\caption{Experimental setup, shared by all methods.}
+\label{tab:setup}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.25in}@{}}
+\toprule
+Hardware & NERSC Perlmutter CPU node: 2$\times$64-core AMD EPYC 7763, 512\,GB DDR4 \\
+Threads & 64, one socket (MS MARCO v1, NQ); 128, both sockets (MS MARCO v2) \\
+Placement & \texttt{OMP\_PLACES=cores}, \texttt{OMP\_PROC\_BIND=spread}; memory interleaved over the socket's
+  NUMA nodes (all nodes on MS MARCO v2) \\
+Queries & all: 6{,}980 (MS MARCO v1 dev), 3{,}452 (NQ test), 3{,}903 (MS MARCO v2 dev) \\
+Metric & Recall@10 against the exact inner-product top 10 \\
+Timing & QPS from the median of 5 timed runs after 1 warm-up, one batch of all queries \\
+Curves & QPS--recall Pareto front over each method's full grid \\
+\bottomrule
+\end{tabular}
+\end{table}

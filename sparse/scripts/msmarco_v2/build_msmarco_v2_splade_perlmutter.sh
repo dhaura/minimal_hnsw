@@ -9,22 +9,29 @@
 #SBATCH --time=06:00:00
 #SBATCH --output=logs/%x_%j.out
 
-# Build the msmarco_v2 SPLADE++ ED dataset in the .csr/.gt format the sparse
-# drivers read, from the pre-encoded corpus:
-#   https://rgw.cs.uwaterloo.ca/pyserini/data/msmarco_v2_passage_splade_pp_ed.tar
-# and the pre-encoded topics from castorini/eval (topics/, formerly anserini-tools).
+# build_msmarco_v2_splade_perlmutter.sh: converts msmarco_v2 (SPLADE++ ED) to the .csr / .gt files the drivers read.
 #
+# It starts from the pre-encoded corpus
+#   https://rgw.cs.uwaterloo.ca/pyserini/data/msmarco_v2_passage_splade_pp_ed.tar
+# and the pre-encoded topics from castorini/eval (topics/, formerly anserini-tools), which the root README shows how
+# to download, together with bert_vocab.txt. The job converts each query set (QUERY_SETS, default dev, dev2, dl21,
+# dl22 and dl23) to queries.<set>.csr and the 1000 corpus shards to base_v2_splade.csr, then computes the exact
+# ground truth for every query set with compute_gt_streaming.py. It takes about 30 minutes on one node. DATA picks
+# the dataset folder (default sparse/data/msmarco_v2_splade).
+#
+# LIMIT_SHARDS=N converts only the first N shards (138,364 passages each), which gives a smaller subset to prototype
+# on; its files are named base_v2_splade_<N>shard.*.
+#
+# Usage:
+#   cd sparse/scripts/msmarco_v2
 #   sbatch build_msmarco_v2_splade_perlmutter.sh
 #   sbatch --export=ALL,LIMIT_SHARDS=100 build_msmarco_v2_splade_perlmutter.sh
-#
-# LIMIT_SHARDS=N converts only the first N shards (138,364 passages each), which
-# is how you get a smaller subset to prototype on.
 
 set -euo pipefail
 cd "$SCRATCH/repos/sparse_hnsw/minimal_hnsw/sparse/scripts/msmarco_v2"
 mkdir -p logs
 
-module load python/3.11-24.1.0
+module load python/3.13-26.11.0
 
 DATA=${DATA:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw/sparse/data/msmarco_v2_splade}
 WORKERS=${WORKERS:-64}

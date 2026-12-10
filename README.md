@@ -1,12 +1,16 @@
 # minimal_hnsw
 
-A minimal implementation of Hierarchical Navigable Small World (HNSW) algorithm for approximate nearest neighbor search.
+This repository holds two implementations of HNSW (Hierarchical Navigable Small World), the graph index for
+approximate nearest neighbor search:
+
+- `dense/`: a small HNSW for dense vectors with L2 distance.
+- `sparse/`: **COGS**, a parallel HNSW for learned sparse retrieval (SPLADE vectors, inner product).
 
 ## Project Structure
 
 ```
 minimal_hnsw/
-├── dense/           # Dense vector HNSW implementation
+├── dense/           # HNSW for dense vectors
 │   ├── hnsw.h                # HNSW header file
 │   ├── hnsw.cpp              # HNSW implementation
 │   ├── hilbert_ordering.h    # Hilbert curve dataset reordering header
@@ -17,33 +21,45 @@ minimal_hnsw/
 │   ├── perf/                 # Captured perf reports
 │   ├── output/               # Timing stats, distributions, plots
 │   └── CMakeLists.txt
-├── sparse/          # Sparse vector HNSW implementation
-│   ├── sparse_hnsw.h/.cpp    # Sparse HNSW index
-│   ├── csr_matrix.h          # Compact CSR matrix loader (uint16 indices, fp16 values)
+├── sparse/          # COGS: HNSW for sparse vectors (SPLADE, inner product)
+│   ├── sparse_hnsw.h/.cpp    # The COGS index
+│   ├── csr_matrix.h          # Sparse matrix in CSR format (16-bit term IDs, fp16 values)
 │   ├── prune.h               # Mass-ratio pruning (alpha)
-│   ├── quant_csr.h           # uint8-quantized traversal copy
-│   ├── inverted_seed.h       # Per-term top-doc seed table
-│   ├── bench_common.h        # Shared list parsing / CSV writing for the drivers
-│   ├── main.cpp              # Single-configuration demo
-│   ├── sweep_main.cpp        # ef x beta sweep over one build
-│   ├── decouple_main.cpp     # Search-side alpha sweep over one build
-│   ├── diag_sweep_main.cpp   # Recall-loss decomposition
-│   ├── grassRMA_main.cpp     # grassRMA benchmark driver
-│   ├── sindi_main.cpp        # SINDI (vsag) benchmark driver
-│   ├── sindi_sweep_main.cpp  # SINDI parameter sweep
-│   ├── profiling/            # Profiling ladder
-│   ├── scripts/              # SLURM launchers, dataset prep, analysis
+│   ├── quant_csr.h           # 8-bit rows, packed (QuantCSR) or in fixed 384 B slots (QuantSlots)
+│   ├── inverted_seed.h       # Seed table: the top documents of every term
+│   ├── bench_common.h        # Helpers shared by the drivers (ground truth, recall, CSV rows)
+│   ├── main.cpp              # Demo: one configuration
+│   ├── sweep_main.cpp        # Sweep: one build, many search settings (ef, beta, seeds, stop rule, pruning K)
+│   ├── baselines/            # The methods we compare against, built and run from this repo
+│   │   ├── fetch_baselines.sh    # Clones GrassRMA, vsag and pyanns at fixed commits and applies the patches
+│   │   ├── patches/              # Our fixes to the baseline sources
+│   │   ├── grassRMA_main.cpp, sindi_main.cpp, sindi_sweep_main.cpp   # C++ drivers
+│   │   ├── seismic/ kannolo/ pyanns/ grassRMA/ sindi/   # Drivers and Perlmutter runners
+│   │   └── common/               # Python harness, venv build script, smoke test
+│   ├── profiling/            # sparse_profile (time split) and bench_distance (kernel microbenchmark)
+│   ├── scripts/              # SLURM runners and analysis; its README explains how to reproduce the results
+│   │   ├── bench_env_perlmutter.sh   # Threads, pinning, NUMA and dataset paths (sourced by every runner)
+│   │   ├── final_sweep/ ablation/ motivation/   # One folder per study
+│   │   ├── figures/              # One plotting script per figure
+│   │   └── archive/              # Earlier studies, kept for reference
+│   ├── scripts/results/      # Saved results, one folder per study
+│   │                         #   (results/baselines/<dataset>/<method>/ holds the baseline CSVs)
+│   ├── .clang-format         # Code style for the sparse sources
 │   └── CMakeLists.txt
 └── CMakeLists.txt   # Root CMake configuration
 ```
 
-## Building the Project
+## Requirements
 
-### Requirements
-- CMake 3.10 or higher
-- C++11 compatible compiler (C++17 for the sparse benchmark drivers)
+- CMake 3.10 or newer
+- A C++11 compiler for the dense code, and C++17 for COGS and its drivers
 
-### Build and Run Instructions (dense)
+## Dense HNSW (`dense/`)
+
+A simple HNSW for dense vectors: a multi-layer graph, point insertion with random layer assignment, and k-NN search
+with L2 distance.
+
+### Build and Run
 
 ```bash
 # Clone hnswlib (for benchmarking) and faiss (for the PCA used by hilbert ordering)
@@ -77,15 +93,6 @@ cd ../../build
 # ./bin/hnsw_demo <M> <ef_construction> <ef> <use_heuristic> <extend_candidates> <keep_pruned> <use_mkl> <mklThreshold> <input_filepath> <query_filepath> <gt_filepath> <file_type> <stat_file>
 ```
 
-## Dense HNSW Implementation
-
-The dense folder contains a simple HNSW implementation for dense vectors with the following features:
-
-- **Basic HNSW structure**: Multi-layer graph with hierarchical navigation
-- **Point insertion**: Add vectors to the index with automatic layer assignment
-- **K-NN search**: Find k nearest neighbors for a query vector
-- **Euclidean distance**: Uses L2 distance metric
-
 ### Usage Example
 
 ```cpp
@@ -103,199 +110,316 @@ std::vector<float> query = {1.0f, 2.0f};
 auto results = index.searchKNN(query, 5);
 ```
 
-## Sparse HNSW Implementation
+## COGS: Sparse HNSW (`sparse/`)
 
-The sparse folder contains an HNSW implementation for high-dimensional sparse vectors stored in CSR format, targeting inner-product (MIPS) retrieval on MS MARCO and NQ-SPLADE. It shares the dense algorithm structure but replaces the vector storage, the distance kernel and the search-side knobs:
+COGS is a shared-memory parallel HNSW for learned sparse retrieval. Documents and queries are SPLADE vectors stored
+as sparse rows (CSR format). The distance is `1 - <q, p>`, so the nearest neighbors are the documents with the
+largest inner product. COGS keeps the usual HNSW graph and changes how rows are stored, how distances are computed
+and how the search moves through layer 0:
 
-- **CSR-backed storage**: Vectors are never materialized densely; the index stores only row ids and reads `(index, value)` pairs straight out of the shared `CSRMatrix`
-- **Compact 4-byte entries**: Column indices are `uint16_t` (valid while `ncol <= 65536`, checked at load) and values are IEEE `fp16`, halving the bytes streamed per distance call
-- **Dense-scatter distance**: The query row is scattered into a dense fp32 buffer once per query, then gathered per candidate; returns `1 - <q, p>`
-- **Mass-ratio pruning (`alpha`)**: Per row, keep the fewest largest-magnitude entries reaching `alpha` of the row weight. `beta > 1` re-scores the top `k*beta` candidates against the unpruned matrix
-- **Scalar quantization (`quantize`)**: Traversal scores against a uint8 copy of the matrix; the `beta` refine pass still uses fp16
-- **Inverted-index seeding (`seed_top_k`, `seed_terms`, `seed_per_term`)**: Enter layer 0 at the top documents of the query's heaviest terms instead of descending from the entry point alone
-- **Adaptive termination (`patience`)**: Stop layer 0 after N consecutive expansions that do not improve the running top-k
-- **Flat neighbor lists**: Level 0 uses a fixed-size contiguous block per node; upper layers share one packed buffer with per-node offsets
-- **Parallel construction and search**: OpenMP-parallel `addPointsBatch` / `searchKNNBatch`, with one mutex per element guarding its neighbor lists and a global lock for the entry point
-- **Prefetching**: Software prefetch of visited bits, `indptr`, and neighbor vectors, driven by a neighbor filtering loop
-- **Neighbor selection**: Both naive top-M and the HNSW heuristic, with optional `extend_candidates` and `keep_pruned`
+- **Compact rows.** Each entry takes 4 bytes: a 16-bit term ID and an fp16 value.
+- **Dense query.** Each query is spread into a dense array once, so a distance only gathers the query's values at
+  the document's terms, with no merge of two sorted lists.
+- **Mass-ratio pruning (`alpha`).** The graph is built and searched on documents cut down to the entries that hold
+  an `alpha` share of their weight. With `beta` > 1, the top `k * beta` candidates are re-scored on the full
+  documents.
+- **8-bit rows in fixed slots.** The search reads documents quantized to 8 bits, each in a 64 B-aligned slot (384 B
+  by default), so a document's address is simply `base + id * slot_size`. Rows that do not fit go to an overflow
+  area.
+- **Inverted seeds.** The search enters layer 0 at the top documents of the query's heaviest terms, not only at the
+  graph's entry point.
+- **Dimension overlap pruning (`inline<K>`).** Each slot stores the document's K heaviest terms first. Once the
+  result list is full, a neighbor whose top K terms share none with the query is skipped without reading the rest
+  of its row.
+- **Distance-gap stop.** Layer 0 stops when the next candidate scores below `(1 - G)` times the k-th best so far. A
+  patience stop (stop after P expansions that do not improve the top k) is also available.
+- **Parallel build and search** with OpenMP, plus software prefetching of the neighbors' rows.
+
+### Quick Start: COGS on MS MARCO
+
+These steps build only COGS and run it on `msmarco_full` (8.8 million documents). For the measurement tools and the
+other datasets, see [Build](#build) and [Datasets](#datasets).
+
+**1. Choose a folder for the repository.** `REPO` can be any folder; every command below uses it.
+
+```bash
+export REPO=$SCRATCH/repos/sparse_hnsw/minimal_hnsw   # or wherever you cloned it
+```
+
+**2. Build COGS** on a login node with the Intel compiler. Run `module swap` on its own line, never through a pipe.
+
+```bash
+module swap PrgEnv-gnu PrgEnv-intel
+module unload craype-accel-nvidia80 cudatoolkit
+cmake -S $REPO -B $REPO/build -DCMAKE_BUILD_TYPE=Release
+cmake --build $REPO/build --target sparse_hnsw_sweep -j16
+```
+
+**Not on Perlmutter?** The `module`, `salloc` and `sbatch` commands in this README are Perlmutter-specific.
+Elsewhere, COGS needs CMake 3.10+, a C++17 compiler with `_Float16` (tested: GCC 14, Intel icpx 2025.3.1) and OpenMP:
+
+```bash
+cmake -S $REPO -B $REPO/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
+cmake --build $REPO/build --target sparse_hnsw_sweep -j
+```
+
+- The build targets the CPU it runs on (`-march=native`); `-DSPARSE_ARCH_FLAGS="-march=..."` targets another.
+- In step 4, skip `salloc` and set `OMP_NUM_THREADS` to your physical core count. `numactl` is optional:
+  `--cpunodebind=0 --membind=0` keeps a run on one socket, and `--interleave=all` spreads a dataset too big for one
+  socket's memory.
+
+**3. Download `msmarco_full`** (about 9 GB once unzipped).
+
+```bash
+export DATA=$REPO/sparse/data/msmarco_full
+mkdir -p $DATA && cd $DATA
+U=https://storage.googleapis.com/ann-challenge-sparse-vectors/csr
+wget $U/base_full.csr.gz $U/queries.dev.csr.gz $U/base_full.dev.gt
+gunzip base_full.csr.gz queries.dev.csr.gz
+```
+
+**4. Run COGS on a compute node** with 64 threads on one socket. This builds the index once (around ten minutes),
+then searches with ef = 100, 200 and 400, using 8-bit slots, seeds, dimension overlap pruning (K = 16) and the
+distance-gap stop (G = 0.1).
+
+```bash
+salloc -N 1 -C cpu -q interactive -t 01:00:00     # add -A <account> if you have more than one
+export OMP_NUM_THREADS=64 OMP_PLACES=cores OMP_PROC_BIND=spread
+numactl --cpunodebind=0-3 --interleave=0-3 $REPO/build/bin/sparse_hnsw_sweep 32 200 100,200,400 0.85 3 \
+  $DATA/base_full.csr $DATA/queries.dev.csr $DATA/base_full.dev.gt cogs_msmarco_full.csv \
+  SparseHNSW 5 1 1 8 8:4 g0.1 -384 inline16
+```
+
+Each ef prints its recall and QPS and adds a row to `cogs_msmarco_full.csv`.
+[Sweeping search settings](#sweeping-search-settings) explains the arguments.
 
 ### Build
 
+This builds COGS, its two drivers and its measurement tools on a Perlmutter **login node**. The baselines are set up
+in the [scripts README](sparse/scripts/README.md#setup).
+
+**1. Choose a folder for the repository.** `REPO` can be any folder. If it is not
+`$SCRATCH/repos/sparse_hnsw/minimal_hnsw`, also export `SPKNN_HNSW_REPO` so the SLURM runners find it.
+
 ```bash
-REPO=$SCRATCH/repos/sparse_hnsw/minimal_hnsw
+export REPO=$SCRATCH/repos/sparse_hnsw/minimal_hnsw   # or wherever you cloned it
+export SPKNN_HNSW_REPO=$REPO                           # only needed for another folder
+```
 
-# Clone grassRMA (for benchmarking)
-cd $REPO/sparse
-git clone https://github.com/Leslie-Chung/GrassRMA.git
+**2. Build with the Intel compiler.** Run `module swap` on its own line: through a pipe, the swap is lost and CMake
+configures a GCC build. A correct build has `OpenMP_CXX_LIB_NAMES=iomp5` in `build/CMakeCache.txt`.
 
+```bash
 module swap PrgEnv-gnu PrgEnv-intel
-
+module unload craype-accel-nvidia80 cudatoolkit
 cmake -S $REPO -B $REPO/build -DCMAKE_BUILD_TYPE=Release
 cmake --build $REPO/build -j16
 ```
 
-Binaries land in `build/bin`: `sparse_hnsw_demo`, `sparse_hnsw_sweep`,
-`sparse_decouple_sweep`, `sparse_diag_sweep`, `grassRMA_demo`, and the
-profiling ladder (`bench_distance`, `bench_scale`, `sparse_profile`).
+Tested with C++17 and Intel oneAPI icpx 2025.3.1 (through the Cray `CC` wrapper), `-O3 -march=znver3`, OpenMP from
+`libiomp5`, and GNU libstdc++ from GCC 14.
 
-The SINDI baseline needs vsag, plus a **GCC** build tree of this repo:
+**Not on Perlmutter?** Build as in step 2 of the [quick start](#quick-start-cogs-on-ms-marco). The SLURM runners
+assume Perlmutter (modules, paths under `$SCRATCH`); elsewhere, follow their steps by hand.
 
-```bash
-cd $REPO/sparse
-git clone https://github.com/antgroup/vsag.git
-cmake -S vsag -B vsag/build-release -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ \
-      -DENABLE_TESTS=OFF -DENABLE_EXAMPLES=OFF -DENABLE_TOOLS=OFF \
-      -DENABLE_WERROR=OFF -DNUM_BUILDING_JOBS=16 \
-      -DCMAKE_INSTALL_PREFIX=$PWD/vsag/install-znver3
-cmake --build vsag/build-release --parallel 16
-cmake --install vsag/build-release
+The binaries go to `build/bin`:
 
-cmake -S $REPO -B $REPO/build-gnu -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14
-cmake --build $REPO/build-gnu --target sindi_demo sindi_sweep -j16
-```
+- `sparse_hnsw_demo`: builds an index and runs one configuration.
+- `sparse_hnsw_sweep`: builds an index once and sweeps many search settings over it.
+- `sparse_profile`, `bench_distance` and `sparse_hnsw_sweep_outcome`: measurement tools (time split, kernel
+  microbenchmark, and a sweep that counts what happens to every neighbor it scores).
+
+With the baseline sources fetched, the same build also makes `grassRMA_demo`.
 
 ### Datasets
+
+Each dataset goes in its own folder under `$REPO/sparse/data/`, where the runners look for it.
 
 |              | `msmarco_full`       | `nq_splade`        | `msmarco_v2_splade`     |
 | ------------ | -------------------- | ------------------ | ----------------------- |
 | base         | `base_full.csr`      | `base_nq.csr`      | `base_v2_splade.csr`    |
 | queries      | `queries.dev.csr`    | `queries.test.csr` | `queries.$QSET.csr`     |
 | ground truth | `base_full.dev.gt`   | `base_nq.test.gt`  | `base_v2_splade.$QSET.gt` |
-| docs / queries / dim | 8,841,823 / 6,980 / 30,109 | 2,680,893 / 3,452 / 30,522 | 138,364,198 / 3,903 / 30,522 |
-| nnz          | 1.12e9 (0.26x uint32) | 4.12e8 | **1.75e10 (4.07x uint32)** |
+| documents    | 8,841,823            | 2,680,893          | 138,364,198             |
+| queries      | 6,980                | 3,452              | 3,903                   |
+| dimensions   | 30,109               | 30,522             | 30,522                  |
+| nonzeros     | 1.12e9               | 4.12e8             | 1.75e10                 |
 
-All three are SPLADE++ CoCondenser-EnsembleDistil
-(`naver/splade-cocondenser-ensembledistil`) - the big-ann sparse track and the
-Pyserini `splade-pp-ed` corpora are the same model, so v1 and v2 results are
-model-comparable. They are *not* index-comparable: the big-ann packaging
-compacts the BERT vocabulary to 30,109 live dimensions and ships raw float
-weights, while the Pyserini corpora keep all 30,522 and ship integer impacts
-(documents x100, queries x1000). Never mix a query file across the two.
+All three use the same SPLADE++ model (`naver/splade-cocondenser-ensembledistil`), but the two MS MARCO versions are
+packaged differently: the big-ann files (`msmarco_full`) keep only the 30,109 terms that occur and store float
+weights, and the Pyserini files (`msmarco_v2_splade`) keep all 30,522 terms and store integer impacts (documents
+x100, queries x1000). Never pair a query file from one packaging with a base from the other.
+
+#### MS MARCO (`msmarco_full`)
+
+From the big-ann sparse track. `base_1M` and `base_small` in the same bucket are smaller drop-in versions.
 
 ```bash
-# msmarco_full (big-ann sparse track). base_1M / base_small are drop-in smaller
-# variants from the same bucket.
 mkdir -p $REPO/sparse/data/msmarco_full && cd $REPO/sparse/data/msmarco_full
-wget https://storage.googleapis.com/ann-challenge-sparse-vectors/csr/base_full.csr.gz
-wget https://storage.googleapis.com/ann-challenge-sparse-vectors/csr/queries.dev.csr.gz
-wget https://storage.googleapis.com/ann-challenge-sparse-vectors/csr/base_full.dev.gt
+U=https://storage.googleapis.com/ann-challenge-sparse-vectors/csr
+wget $U/base_full.csr.gz $U/queries.dev.csr.gz $U/base_full.dev.gt
 gunzip base_full.csr.gz queries.dev.csr.gz
+```
 
-# msmarco_v2_splade: SPLADE++ ED pre-encoded corpus (~70 GB tar) + pre-encoded
-# topics from castorini/eval. Budget ~350 GB and about 2 h end to end.
+#### NQ (`nq_splade`)
+
+Download `documents.tar.gz` and `queries.tar.gz` from
+[tuskanny/seismic-nq-splade](https://huggingface.co/datasets/tuskanny/seismic-nq-splade), then convert them to CSR
+and compute the exact ground truth:
+
+```bash
+mkdir -p $REPO/sparse/data/nq_splade && cd $REPO/sparse/data/nq_splade
+tar -xzf documents.tar.gz && tar -xzf queries.tar.gz
+module load python/3.13-26.11.0
+python3 ../../scripts/data_prep/convert_seismic_json_to_csr.py --json 'documents/*.json' --out base_nq.csr
+python3 ../../scripts/data_prep/convert_seismic_json_to_csr.py --json queries/queries.test.json --out queries.test.csr
+python3 ../../scripts/data_prep/compute_gt.py --base base_nq.csr --queries queries.test.csr --out base_nq.test.gt --k 10
+```
+
+#### MS MARCO v2 (`msmarco_v2_splade`)
+
+The pre-encoded SPLADE++ ED corpus (a ~70 GB tar) and the pre-encoded queries from castorini/eval. Plan for ~350 GB
+of disk and about 2 hours.
+
+```bash
 mkdir -p $REPO/sparse/data/msmarco_v2_splade && cd $REPO/sparse/data/msmarco_v2_splade
 curl -O https://rgw.cs.uwaterloo.ca/pyserini/data/msmarco_v2_passage_splade_pp_ed.tar
 tar -xf msmarco_v2_passage_splade_pp_ed.tar          # 1000 shards of *.jsonl.gz
 curl -sSL -o bert_vocab.txt https://huggingface.co/bert-base-uncased/resolve/main/vocab.txt
-# Topics live in castorini/eval (the repo anserini-tools was renamed to).
+# Queries, from castorini/eval (formerly anserini-tools)
 T=https://raw.githubusercontent.com/castorini/eval/master/topics
 for q in dev dev2; do curl -sSLO $T/topics.msmarco-v2-passage.$q.splade-pp-ed.tsv.gz; done
 for q in dl21 dl22 dl23; do curl -sSLO $T/topics.$q.splade-pp-ed.tsv.gz; done
-# Converts topics -> queries.*.csr, 1000 shards -> base_v2_splade.csr, then
-# computes exact ground truth for every query set. ~30 min on one node.
+# Converts the queries and the 1000 shards to CSR, then computes exact ground truth for every query set
+# (~30 min on one node).
 sbatch $REPO/sparse/scripts/msmarco_v2/build_msmarco_v2_splade_perlmutter.sh
-# LIMIT_SHARDS=N converts only the first N shards (138,364 passages each) if you
-# want a smaller prototype without touching the full corpus.
-
-# nq_splade: documents.tar.gz + queries.tar.gz from
-# https://huggingface.co/datasets/tuskanny/seismic-nq-splade
-mkdir -p $REPO/sparse/data/nq_splade && cd $REPO/sparse/data/nq_splade
-tar -xzf documents.tar.gz && tar -xzf queries.tar.gz
-module load python/3.11-24.1.0
-python3 ../../scripts/convert_seismic_json_to_csr.py --json 'documents/*.json' --out base_nq.csr
-python3 ../../scripts/convert_seismic_json_to_csr.py --json queries/queries.test.json --out queries.test.csr
-python3 ../../scripts/compute_gt.py --base base_nq.csr --queries queries.test.csr --out base_nq.test.gt --k 10
+# LIMIT_SHARDS=N converts only the first N shards (138,364 passages each), for a smaller test corpus.
 ```
 
 ### Running
 
-```bash
-REPO=$SCRATCH/repos/sparse_hnsw/minimal_hnsw
-DATA=$REPO/sparse/data
+These are example runs; change the parameters as you like. They run on a compute node, with the datasets under
+`$REPO/sparse/data`.
 
-# 64 threads on one half of the node. For the full node use
-# OMP_NUM_THREADS=128 and `numactl --interleave=all`.
+#### Threads and Memory
+
+MS MARCO and NQ run with 64 threads on one socket, with their memory on the same socket:
+
+```bash
+DATA=$REPO/sparse/data
 export OMP_NUM_THREADS=64 OMP_PLACES=cores OMP_PROC_BIND=spread MKL_NUM_THREADS=1
 LAUNCH="numactl --cpunodebind=0-3 --interleave=0-3"
+```
 
-# Usage
-# ./bin/sparse_hnsw_demo <M> <ef_construction> <ef> <use_heuristic> <extend_candidates>
-#                        <keep_pruned> <alpha> <beta> <input_filepath> <query_filepath>
-#                        <gt_filepath> <results_csv_path>
+MS MARCO v2 does not fit in one socket's memory, so it uses the whole node:
+
+```bash
+export OMP_NUM_THREADS=128 OMP_PLACES=cores OMP_PROC_BIND=spread MKL_NUM_THREADS=1
+LAUNCH="numactl --interleave=all"
+```
+
+#### One Configuration
+
+`sparse_hnsw_demo` builds an index and searches every query once with one ef and beta. Run it with no arguments to
+see every option.
+
+```bash
+# ./bin/sparse_hnsw_demo <M> <ef_construction> <ef> <alpha> <beta> <input_filepath>
+#                        <query_filepath> <gt_filepath> <results_csv_path>
 #                        [quantize=0] [seed_top_k=0] [seed_terms=0] [seed_per_term=1]
+#                        [slot_size=384] [layout_ab=0]
 
 # msmarco_full
-$LAUNCH $REPO/build/bin/sparse_hnsw_demo 32 200 200 1 0 0 0.85 3 \
+$LAUNCH $REPO/build/bin/sparse_hnsw_demo 32 200 200 0.85 3 \
   $DATA/msmarco_full/base_full.csr \
   $DATA/msmarco_full/queries.dev.csr \
   $DATA/msmarco_full/base_full.dev.gt \
   results_msmarco_full.csv 1 8 8 4
 
 # nq_splade
-$LAUNCH $REPO/build/bin/sparse_hnsw_demo 32 200 200 1 0 0 0.85 3 \
+$LAUNCH $REPO/build/bin/sparse_hnsw_demo 32 200 200 0.85 3 \
   $DATA/nq_splade/base_nq.csr \
   $DATA/nq_splade/queries.test.csr \
   $DATA/nq_splade/base_nq.test.gt \
   results_nq_splade.csv 1 8 8 4
-```
 
-```bash
-# msmarco_v2_splade
-export OMP_NUM_THREADS=128 OMP_PLACES=cores OMP_PROC_BIND=spread MKL_NUM_THREADS=1
-numactl --interleave=all $REPO/build/bin/sparse_hnsw_demo 32 200 200 1 0 0 0.85 3 \
+# msmarco_v2_splade (with the whole-node settings above)
+$LAUNCH $REPO/build/bin/sparse_hnsw_demo 32 200 200 0.85 3 \
   $DATA/msmarco_v2_splade/base_v2_splade.csr \
   $DATA/msmarco_v2_splade/queries.dev.csr \
   $DATA/msmarco_v2_splade/base_v2_splade.dev.gt \
   results_msmarco_v2.csv 1 8 8 4
 ```
 
-Or through the sweep script, which resolves every path from `SPKNN_DATASET` and
-refuses to start if the dataset needs `--interleave=all` and did not get it:
+`k` comes from the ground-truth file. `alpha=1.0` turns off pruning, and with it the `beta` re-scoring. `quantize`
+and the `seed_*` options are off when set to 0.
+
+#### Sweeping Search Settings
+
+A sweep builds the index once, then searches it with every combination of the listed settings and adds one CSV row
+(settings, recall, QPS) per combination, so a single build traces the recall-speed trade-off. `sparse_hnsw_sweep`
+runs the full COGS configuration (8-bit slots, seeds, dimension overlap pruning and the distance-gap stop) and can
+sweep ef, beta, the seed setting, the stop rule and the pruning K. The example below covers 4 ef values, 4 betas,
+2 stop rules and 2 layouts, 64 settings in all; the header of `sparse/sweep_main.cpp` explains the list formats:
 
 ```bash
-sbatch --cpus-per-task=256 \
-  --export=ALL,SPKNN_DATASET=msmarco_v2_splade,PRESET=frontier \
-  $REPO/sparse/scripts/run_hnsw_sweep_perlmutter.sh
+# ... <model> <repeats> <warmup> <quantize> <seed_top_k> <seed_spec> <stop_list> <slot_size> <layouts>
+$LAUNCH $REPO/build/bin/sparse_hnsw_sweep 32 200 50,100,200,400 0.85 2,3,4,8 \
+  $DATA/msmarco_full/base_full.csr $DATA/msmarco_full/queries.dev.csr \
+  $DATA/msmarco_full/base_full.dev.gt sweep_msmarco_full.csv \
+  SparseHNSW 5 1 1 8 8:4 0,g0.1 -384 off,inline16
 ```
 
-`k` is read from the ground-truth file. `alpha=1.0` disables pruning, and the
-`beta` refine pass with it; `quantize`/`seed_*` are off when 0.
+- `model` is the name written to the CSV's Model column. The analysis scripts expect `SparseHNSW` for COGS.
+- `repeats` and `warmup`: each point is timed `repeats` times after `warmup` untimed runs, and the median time
+  gives its QPS.
+- `seed_top_k` and `seed_spec`: the seed table keeps the 8 heaviest documents of every term, and `8:4` takes 4 of
+  them from each of the query's 8 heaviest terms.
+- `stop_list`: 0 means no stop, and `g0.1` is the distance-gap stop with G = 0.1.
+- `slot_size`: -384 means slots of 384 B only.
+- `layouts`: `off` means no dimension overlap pruning, and `inline<K>` prunes with the top K terms. We use
+  K = 8 and 16 on MS MARCO and 16 and 24 on NQ, taking the better one at each recall. The ablation also uses
+  `merge` (fp16 rows, merge kernel), `dense-fp16` (fp16 rows, dense-query kernel) and `packed` (8-bit rows packed
+  back to back).
 
-Baselines, same dataset paths:
+#### SLURM Runner
+
+The runner finds every path from `SPKNN_DATASET`, pins the threads and picks the NUMA policy from the thread count.
+Its presets cover the common grids, and `M`, `EFCS`, `ALPHAS_LIST`, `OVERLAP_KS` and `OUT_TAG` override them (see
+the runner's header):
 
 ```bash
-# ./bin/grassRMA_demo <M> <ef_construction> <ef> <input_filepath> <query_filepath> <gt_filepath>
-$LAUNCH $REPO/build/bin/grassRMA_demo 32 200 200 \
-  $DATA/nq_splade/base_nq.csr $DATA/nq_splade/queries.test.csr $DATA/nq_splade/base_nq.test.gt
-
-# ./bin/sindi_demo <doc_prune_ratio> <query_prune_ratio> <n_candidate>
-#                  <input_filepath> <query_filepath> <gt_filepath>
-#                  [term_prune_ratio=0] [window_size=50000] [use_reorder=1] [use_quantization=0|1|fp16]
-# n_candidate=0 means n_candidate=k. Note: build-gnu, not build.
-$LAUNCH $REPO/build-gnu/bin/sindi_demo 0.35 0.5 20 \
-  $DATA/msmarco_full/base_full.csr $DATA/msmarco_full/queries.dev.csr $DATA/msmarco_full/base_full.dev.gt
+cd $REPO/sparse/scripts/final_sweep
+sbatch --export=ALL,SPKNN_DATASET=nq_splade,PRESET=grid,M=32,EFCS=200-800,OVERLAP_KS=16-24,OUT_TAG=mytest \
+  run_final_sweep_perlmutter.sh     # -> sparse/scripts/results/final_sweep/full_sweep_nq_splade_k16-24_mytest/
 ```
 
-### Scripts (SLURM, Perlmutter)
+#### Baselines
 
-`sparse/scripts/*_perlmutter.sh` source `bench_env_perlmutter.sh`, which sets
-threads, pinning and NUMA policy and resolves `SPKNN_BASE` / `SPKNN_QUERIES` /
-`SPKNN_GT` from `SPKNN_DATASET` (`msmarco_full` or `nq_splade`):
+To build and run the baselines, see [Setup](sparse/scripts/README.md#setup) in the scripts README.
 
-```bash
-cd $REPO/sparse/scripts
-sbatch --export=ALL,SPKNN_DATASET=msmarco_full run_alpha_beta_sweep_perlmutter.sh
-sbatch --export=ALL,SPKNN_DATASET=nq_splade    run_alpha_beta_sweep_perlmutter.sh
-```
+### Scripts (SLURM on Perlmutter)
 
-| script                              | sweeps                                                                |
-| ----------------------------------- | --------------------------------------------------------------------- |
-| `run_alpha_beta_sweep_perlmutter.sh` | alpha x beta x ef, one index build per alpha (`sparse_hnsw_sweep`)     |
-| `run_hnsw_sweep_perlmutter.sh`       | ef at a single alpha/beta                                             |
-| `run_decouple_perlmutter.sh`         | search-side alpha over one build; `PRESET=baseline\|highrecall`        |
-| `run_sindi_sweep_perlmutter.sh`      | SINDI doc/query prune x n_candidate (`build-gnu/bin/sindi_sweep`)      |
+Every runner sources `sparse/scripts/bench_env_perlmutter.sh`, which sets the threads, pinning and NUMA policy and
+maps `SPKNN_DATASET` (`msmarco_full`, `nq_splade` or `msmarco_v2_splade`) to the dataset files. Submit each runner
+from its own folder; its logs go to `logs/` there and its results to the folder of the same name under
+`sparse/scripts/results/`.
+
+| folder | what is in it |
+| --- | --- |
+| `sparse/scripts/final_sweep/` | the main sweep runner (any M, efC, alpha and pruning K on one dataset), its analysis, and the Pareto fronts against the baselines |
+| `sparse/scripts/ablation/` | the ablation studies: kernel ladder, time split, kernel microbenchmark, pruning K, stop rules and slot size |
+| `sparse/scripts/motivation/` | counts of what happens to every neighbor the search scores |
+| `sparse/scripts/figures/` | one plotting script per figure |
+| `sparse/scripts/data_prep/` | conversion of the Seismic JSON files (nq_splade) to CSR, and exact ground truth for any CSR dataset |
+| `sparse/scripts/msmarco_v2/` | download and conversion of MS MARCO v2 |
+| `sparse/baselines/<method>/` | the SEISMIC, kANNolo, PyANNS, GrassRMA and SINDI runners (`_v2_` = MS MARCO v2) |
+| `sparse/scripts/archive/` | scripts and results of earlier studies, kept for reference; nothing else depends on them |
+
+### Reproducing the Results
+
+[`sparse/scripts/README.md`](sparse/scripts/README.md) gives step-by-step instructions for every result: the final
+sweep, the baselines, the ablation studies and the plots.
 
 ### Usage Example
 
@@ -307,34 +431,25 @@ CSRMatrix* base  = new CSRMatrix("base_full.csr", true);
 CSRMatrix* query = new CSRMatrix("queries.dev.csr", true);
 
 sparse_hnsw::SPARSE_HNSW index(base->ncol, base, /*M=*/32, /*ef_construction=*/200,
-                               base->nrow, /*use_heuristic=*/true,
-                               /*extend_candidates=*/false, /*keep_pruned=*/false,
-                               /*alpha=*/0.85f, /*beta=*/3);
+                               base->nrow, /*alpha=*/0.85f, /*beta=*/3);
 
-// alpha < 1: build and traverse on the pruned matrix, refine against the original
+// With alpha < 1, build and search on the pruned rows; beta re-scores the candidates on the full rows
 index.setPrunedDataMatrix(index.pruneMatrix(base));
 
-// Insert all rows of the base matrix (OpenMP-parallel)
+// Insert every row of the base matrix (in parallel)
 index.addPointsBatch(base->nrow);
 
-// Optional search-side knobs
-index.enableQuantizedTraversal();
+// Optional search settings
+index.enableQuantizedTraversal();          // 8-bit rows in 384 B slots
 index.buildSeedTable(/*top_k=*/8);
 index.setSeedParams(/*terms=*/8, /*per_term=*/4);
-index.setPatience(256);
+index.enableOverlapPruning(/*k=*/16);      // needs slots
+index.setStopGap(0.1);                     // or setPatience(P)
 
-// Search: k nearest neighbors for every query row (OpenMP-parallel)
+// Search: the k nearest neighbors of every query row (in parallel)
 std::vector<uint32_t> labels;
 index.searchKNNBatch(query, query->nrow, /*k=*/10, /*ef=*/200, labels);
 
 // Or a single query row
 auto results = index.searchKNN(/*query_id=*/0, query, 10, 200);
 ```
-
-## Future Work
-
-- **SIMD sparse intersection**: Vectorize the merge loop (AVX-512 gather/conflict detection) instead of the scalar branchless walk
-- **Locality-improving reordering**: Finish the PCA + Hilbert curve pre-ordering (currently stubbed out in `sparse/main.cpp`) so neighbor lists touch nearby cache lines
-- **Support for `ncol > 65536`**: Widen `IndiceDataPair::indice` or block-partition the column space
-- **Serialization/deserialization**: Persist a built index instead of rebuilding per run
-- **Additional distance metrics**: Currently inner product only (sparse) and L2 (dense)
