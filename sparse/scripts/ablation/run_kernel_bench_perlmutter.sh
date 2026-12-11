@@ -27,7 +27,7 @@
 # Slot size: 320 B on msmarco_full and 448 B on nq_splade by default; SLOT_SIZE=384 (the final size) writes to a
 # _s384 folder.
 # Output: results/ablation/kernel_bench_<dataset>[_s<size>]/kernel_bench_<dataset>_<jobid>.log
-# Binary: bench_distance, a frozen copy (md5 4982ddd6); set BIN to use another.
+# Binary: build/bin/bench_distance (the paper results used md5 4982ddd6); set BIN to use another.
 #
 # Usage:
 #   cd sparse/scripts/ablation
@@ -36,11 +36,11 @@
 #   python analyze_kernel_bench.py <dataset> [tag]                              # afterwards
 
 set -euo pipefail
-REPO="$SCRATCH/repos/sparse_hnsw/minimal_hnsw"
+REPO="${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}"
 cd "$REPO/sparse/scripts/ablation"
 mkdir -p logs
 
-source "${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}/sparse/scripts/bench_env_perlmutter.sh"
+source "$REPO/sparse/scripts/bench_env_perlmutter.sh"
 bench_provenance
 case "$SPKNN_DATASET" in
     msmarco_full) DEF_SLOT=320; KS="8 16" ;;
@@ -48,7 +48,7 @@ case "$SPKNN_DATASET" in
     *) echo "unsupported SPKNN_DATASET=$SPKNN_DATASET" >&2; exit 1 ;;
 esac
 SLOT_SIZE=${SLOT_SIZE:-$DEF_SLOT}   # SLOT_SIZE=384 overrides; a non-default size writes to a _s<size> folder
-BIN=${BIN:-/pscratch/sd/d/dhaura/ablation_b5/bin/bench_distance}
+BIN=${BIN:-$REPO/build/bin/bench_distance}
 echo "### bin md5 : $(md5sum "$BIN" | cut -d' ' -f1)"
 ALPHA=0.85
 KERNELS="floor-alu,floor-mem,merge,dense-fp16,dense-fp16-pf,packed,slots"

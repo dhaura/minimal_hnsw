@@ -66,10 +66,13 @@ Makefile
 **/.vscode
 **/.idea
 
-# Job logs (sparse/profiling/logs is not ignored: it holds the tracked profile plots)
+# Job logs (sparse/profiling/logs is not ignored: it holds the tracked profile plots). Each runner folder keeps an
+# empty logs/ with a .gitkeep, because SLURM does not create the folder of #SBATCH --output and the job fails.
 /logs/
-sparse/scripts/**/logs/
-sparse/baselines/**/logs/
+sparse/scripts/**/logs/*
+sparse/baselines/**/logs/*
+!sparse/scripts/**/logs/.gitkeep
+!sparse/baselines/**/logs/.gitkeep
 
 # Local-only rebuild check (the renamed build vs the paper binary): its scripts and results stay out of the repo
 sparse/scripts/checks/

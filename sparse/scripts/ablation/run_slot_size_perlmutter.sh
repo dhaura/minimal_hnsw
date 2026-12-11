@@ -24,7 +24,7 @@
 # Output: results/ablation/slot_size_<dataset>/slot_size_<dataset>_M32_efc<efC>_a0.85_<jobid>.{csv,log}, with rows
 # SparseHNSW_b<beta>_p<stop>_<layout> and Params slots=<B> layout=<layout>. The .log keeps the binary's output, whose
 # "Slot layout ..." lines give the overflow rows and MiB for each size.
-# Binary: sparse_hnsw_sweep with the @<bytes> layouts, a frozen copy (md5 410fecb7); set BIN to use another.
+# Binary: build/bin/sparse_hnsw_sweep (the paper results used md5 410fecb7); set BIN to use another.
 #
 # Usage:
 #   cd sparse/scripts/ablation
@@ -35,11 +35,11 @@
 #   python analyze_slot_size.py <dataset>                                                     # afterwards
 
 set -euo pipefail
-REPO="$SCRATCH/repos/sparse_hnsw/minimal_hnsw"
+REPO="${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}"
 cd "$REPO/sparse/scripts/ablation"
 mkdir -p logs
 
-source "${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}/sparse/scripts/bench_env_perlmutter.sh"
+source "$REPO/sparse/scripts/bench_env_perlmutter.sh"
 bench_provenance
 case "$SPKNN_DATASET" in
     msmarco_full) SLOT_SIZE=320; SIZES="256 320 384 448"; KS="8 16" ;;
@@ -48,7 +48,7 @@ case "$SPKNN_DATASET" in
 esac
 # SIZE_SET=all: 256-512 B on both datasets (2026-11-19 repeat rerun; same sizes in both panels)
 [ "${SIZE_SET:-}" = all ] && SIZES="256 320 384 448 512"
-BIN=${BIN:-/pscratch/sd/d/dhaura/ablation_b4/bin/sparse_hnsw_sweep}
+BIN=${BIN:-$REPO/build/bin/sparse_hnsw_sweep}
 bench_assert_optimized "$BIN"
 echo "### bin md5 : $(md5sum "$BIN" | cut -d' ' -f1)"
 

@@ -26,8 +26,8 @@
 # Output: results/ablation/ladder_<dataset>/ladder_<dataset>_M32_efc<efC>_a0.85_<jobid>.csv, with rows
 # SparseHNSW_b<beta>_p<stop>[_<layout>] and Params layout=merge|dense-fp16|packed|inline16 (R3 has no layout= key, as
 # in every earlier sweep).
-# Binary: sparse_hnsw_sweep from a PrgEnv-intel Release build (see the README, "Build"). The default is a copy kept
-# aside, so rebuilding build/ while jobs are queued cannot change it; set BIN to use another. The log records its md5.
+# Binary: build/bin/sparse_hnsw_sweep, from a PrgEnv-intel Release build (see the README, "Build").
+# To keep queued jobs safe from a rebuild of build/, set BIN to a copy kept aside. The log records its md5.
 #
 # Usage:
 #   cd sparse/scripts/ablation
@@ -38,11 +38,11 @@
 #   python analyze_ladder.py <dataset>                                    # afterwards
 
 set -euo pipefail
-REPO="$SCRATCH/repos/sparse_hnsw/minimal_hnsw"
+REPO="${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}"
 cd "$REPO/sparse/scripts/ablation"
 mkdir -p logs
 
-source "${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}/sparse/scripts/bench_env_perlmutter.sh"
+source "$REPO/sparse/scripts/bench_env_perlmutter.sh"
 bench_provenance
 case "$SPKNN_DATASET" in
     msmarco_full) DEF_SLOT=320 ;;
@@ -50,7 +50,7 @@ case "$SPKNN_DATASET" in
     *) echo "unsupported SPKNN_DATASET=$SPKNN_DATASET" >&2; exit 1 ;;
 esac
 SLOT_SIZE=${SLOT_SIZE:-$DEF_SLOT}   # SLOT_SIZE=384 overrides; a non-default size writes to a _s<size> folder
-BIN=${BIN:-/pscratch/sd/d/dhaura/ablation_b1/bin/sparse_hnsw_sweep}
+BIN=${BIN:-$REPO/build/bin/sparse_hnsw_sweep}
 bench_assert_optimized "$BIN"
 echo "### bin md5 : $(md5sum "$BIN" | cut -d' ' -f1)"
 

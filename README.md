@@ -140,10 +140,11 @@ and how the search moves through layer 0:
 These steps build only COGS and run it on `msmarco_full` (8.8 million documents). For the measurement tools and the
 other datasets, see [Build](#build) and [Datasets](#datasets).
 
-**1. Choose a folder for the repository.** `REPO` can be any folder; every command below uses it.
+**1. Clone the repository.** `REPO` can be any folder; every command below uses it.
 
 ```bash
-export REPO=$SCRATCH/repos/sparse_hnsw/minimal_hnsw   # or wherever you cloned it
+export REPO=$SCRATCH/repos/sparse_hnsw/minimal_hnsw
+git clone https://github.com/dhaura/minimal_hnsw.git $REPO
 ```
 
 **2. Build COGS** on a login node with the Intel compiler. Run `module swap` on its own line, never through a pipe.
@@ -164,9 +165,9 @@ cmake --build $REPO/build --target sparse_hnsw_sweep -j
 ```
 
 - The build targets the CPU it runs on (`-march=native`); `-DSPARSE_ARCH_FLAGS="-march=..."` targets another.
-- In step 4, skip `salloc` and set `OMP_NUM_THREADS` to your physical core count. `numactl` is optional:
-  `--cpunodebind=0 --membind=0` keeps a run on one socket, and `--interleave=all` spreads a dataset too big for one
-  socket's memory.
+- In step 4, skip `salloc` and `module load`, and set `OMP_NUM_THREADS` to your physical core count. `numactl` is
+  optional: `--cpunodebind=0 --membind=0` keeps a run on one socket, and `--interleave=all` spreads a dataset too
+  big for one socket's memory.
 
 **3. Download `msmarco_full`** (about 9 GB once unzipped).
 
@@ -184,6 +185,7 @@ distance-gap stop (G = 0.1).
 
 ```bash
 salloc -N 1 -C cpu -q interactive -t 01:00:00     # add -A <account> if you have more than one
+module load intel                                 # the Intel runtime (libiomp5) the binary links
 export OMP_NUM_THREADS=64 OMP_PLACES=cores OMP_PROC_BIND=spread
 numactl --cpunodebind=0-3 --interleave=0-3 $REPO/build/bin/sparse_hnsw_sweep 32 200 100,200,400 0.85 3 \
   $DATA/base_full.csr $DATA/queries.dev.csr $DATA/base_full.dev.gt cogs_msmarco_full.csv \
@@ -198,12 +200,13 @@ Each ef prints its recall and QPS and adds a row to `cogs_msmarco_full.csv`.
 This builds COGS, its two drivers and its measurement tools on a Perlmutter **login node**. The baselines are set up
 in the [scripts README](sparse/scripts/README.md#setup).
 
-**1. Choose a folder for the repository.** `REPO` can be any folder. If it is not
+**1. Clone the repository** (skip `git clone` if you did the quick start). `REPO` can be any folder. If it is not
 `$SCRATCH/repos/sparse_hnsw/minimal_hnsw`, also export `SPKNN_HNSW_REPO` so the SLURM runners find it.
 
 ```bash
-export REPO=$SCRATCH/repos/sparse_hnsw/minimal_hnsw   # or wherever you cloned it
+export REPO=$SCRATCH/repos/sparse_hnsw/minimal_hnsw
 export SPKNN_HNSW_REPO=$REPO                           # only needed for another folder
+git clone https://github.com/dhaura/minimal_hnsw.git $REPO
 ```
 
 **2. Build with the Intel compiler.** Run `module swap` on its own line: through a pipe, the swap is lost and CMake
@@ -263,12 +266,13 @@ gunzip base_full.csr.gz queries.dev.csr.gz
 
 #### NQ (`nq_splade`)
 
-Download `documents.tar.gz` and `queries.tar.gz` from
-[tuskanny/seismic-nq-splade](https://huggingface.co/datasets/tuskanny/seismic-nq-splade), then convert them to CSR
-and compute the exact ground truth:
+Download it from [tuskanny/seismic-nq-splade](https://huggingface.co/datasets/tuskanny/seismic-nq-splade) (5.3 GB),
+then convert it to CSR and compute the exact ground truth:
 
 ```bash
 mkdir -p $REPO/sparse/data/nq_splade && cd $REPO/sparse/data/nq_splade
+H=https://huggingface.co/datasets/tuskanny/seismic-nq-splade/resolve/main
+wget $H/documents.tar.gz $H/queries.tar.gz
 tar -xzf documents.tar.gz && tar -xzf queries.tar.gz
 module load python/3.13-26.11.0
 python3 ../../scripts/data_prep/convert_seismic_json_to_csr.py --json 'documents/*.json' --out base_nq.csr
@@ -292,8 +296,8 @@ for q in dev dev2; do curl -sSLO $T/topics.msmarco-v2-passage.$q.splade-pp-ed.ts
 for q in dl21 dl22 dl23; do curl -sSLO $T/topics.$q.splade-pp-ed.tsv.gz; done
 # Converts the queries and the 1000 shards to CSR, then computes exact ground truth for every query set
 # (~30 min on one node).
-sbatch $REPO/sparse/scripts/msmarco_v2/build_msmarco_v2_splade_perlmutter.sh
-# LIMIT_SHARDS=N converts only the first N shards (138,364 passages each), for a smaller test corpus.
+cd $REPO/sparse/scripts/msmarco_v2 && sbatch build_msmarco_v2_splade_perlmutter.sh
+# --export=ALL,LIMIT_SHARDS=N converts only the first N shards (138,364 passages each), for a smaller test corpus.
 ```
 
 ### Running
@@ -306,6 +310,7 @@ These are example runs; change the parameters as you like. They run on a compute
 MS MARCO and NQ run with 64 threads on one socket, with their memory on the same socket:
 
 ```bash
+module load intel          # the Intel runtime (libiomp5) the binaries link
 DATA=$REPO/sparse/data
 export OMP_NUM_THREADS=64 OMP_PLACES=cores OMP_PROC_BIND=spread MKL_NUM_THREADS=1
 LAUNCH="numactl --cpunodebind=0-3 --interleave=0-3"
@@ -403,7 +408,7 @@ To build and run the baselines, see [Setup](sparse/scripts/README.md#setup) in t
 Every runner sources `sparse/scripts/bench_env_perlmutter.sh`, which sets the threads, pinning and NUMA policy and
 maps `SPKNN_DATASET` (`msmarco_full`, `nq_splade` or `msmarco_v2_splade`) to the dataset files. Submit each runner
 from its own folder; its logs go to `logs/` there and its results to the folder of the same name under
-`sparse/scripts/results/`.
+`sparse/scripts/results/`. The runners charge the `m4012` account; add `-A <account>` to `sbatch` to use yours.
 
 | folder | what is in it |
 | --- | --- |

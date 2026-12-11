@@ -31,9 +31,8 @@
 # go to full_sweep_<dataset>_k<KS>/ (+ _<OUT_TAG> if set).
 #
 # Output: results/final_sweep/full_sweep_<dataset>/final_<dataset>_[lowrec_]M.._efc.._a.._<jobid>.csv
-# Binary: sparse_hnsw_sweep from a Release build made with PrgEnv-intel (see the README, "Build"). The default is a
-# copy of that build kept aside, so rebuilding build/ while jobs are queued cannot change the binary under them; set
-# BIN to use another. Each log records the binary's md5.
+# Binary: build/bin/sparse_hnsw_sweep, from a Release build made with PrgEnv-intel (see the README, "Build").
+# To keep queued jobs safe from a rebuild of build/, set BIN to a copy kept aside. The log records its md5.
 #
 # Usage:
 #   cd sparse/scripts/final_sweep
@@ -60,11 +59,11 @@ OVERLAP_KS=${OVERLAP_KS:-16}   # pruning top-K values, dash-separated (e.g. 8-16
 TAG=""; [ "$OVERLAP_KS" = 16 ] || TAG="_k$OVERLAP_KS"
 TAG="$TAG${OUT_TAG:+_$OUT_TAG}"   # optional, e.g. OUT_TAG=s384 keeps a rerun out of an older run's folder
 LAYOUTS=off; for K in ${OVERLAP_KS//-/ }; do LAYOUTS="$LAYOUTS,inline$K"; done
-REPO="$SCRATCH/repos/sparse_hnsw/minimal_hnsw"
+REPO="${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}"
 cd "$REPO/sparse/scripts/final_sweep"
 mkdir -p logs
 
-source "${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}/sparse/scripts/bench_env_perlmutter.sh"
+source "$REPO/sparse/scripts/bench_env_perlmutter.sh"
 bench_provenance
 case "$SPKNN_DATASET" in
     msmarco_full) DEF_SLOT=384 ;;
@@ -73,7 +72,7 @@ case "$SPKNN_DATASET" in
     *) echo "unsupported SPKNN_DATASET=$SPKNN_DATASET" >&2; exit 1 ;;
 esac
 SLOT_SIZE=${SLOT_SIZE:-$DEF_SLOT}
-BIN=${BIN:-/pscratch/sd/d/dhaura/cleanup_6b/bin/sparse_hnsw_sweep}
+BIN=${BIN:-$REPO/build/bin/sparse_hnsw_sweep}
 bench_assert_optimized "$BIN"
 echo "### bin md5 : $(md5sum "$BIN" | cut -d' ' -f1)"
 
