@@ -28,12 +28,13 @@
 #   sbatch --export=ALL,LIMIT_SHARDS=100 build_msmarco_v2_splade_perlmutter.sh
 
 set -euo pipefail
-cd "$SCRATCH/repos/sparse_hnsw/minimal_hnsw/sparse/scripts/msmarco_v2"
+REPO="${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}"
+cd "$REPO/sparse/scripts/msmarco_v2"
 mkdir -p logs
 
 module load python/3.13-26.11.0
 
-DATA=${DATA:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw/sparse/data/msmarco_v2_splade}
+DATA=${DATA:-$REPO/sparse/data/msmarco_v2_splade}
 WORKERS=${WORKERS:-64}
 K=${K:-10}
 BLOCK_ROWS=${BLOCK_ROWS:-250000}

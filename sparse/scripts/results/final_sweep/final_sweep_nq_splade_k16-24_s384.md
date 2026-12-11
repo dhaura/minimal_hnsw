@@ -1,6 +1,6 @@
 # Final method sweep, same-job comparison, nq_splade (14,310 points, jobs 61231171, 61231173, 61231174, 61231175)
 
-QPS at matched recall: each fixed (graph, beta, gap) ef curve interpolated in log QPS; best curve per series. u8 slots; seeds 8:4 or off (lowrec jobs). Ratios against off (no gate, no stop) from the same jobs.
+QPS at matched recall: each fixed (graph, beta, gap) ef curve interpolated in log QPS; best curve per series. u8 slots; seeds 8:4 or off (lowrec jobs). Ratios against off (no pruning, no stop) from the same jobs.
 
 | recall | off QPS | Gap | inline16 | inline16+Gap | inline24 | inline24+Gap | best K | best K+Gap | best K+Gap / Gap | K (no stop / Gap) |
 |---|---|---|---|---|---|---|---|---|---|---|

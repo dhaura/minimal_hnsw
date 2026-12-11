@@ -20,8 +20,7 @@
 # Slot size: 320 B on msmarco_full and 448 B on nq_splade by default; any other SLOT_SIZE gets its own _s<size> folder.
 # Output: results/ablation/gate_k_<dataset>[_s<size>]/gate_k_<dataset>_M32_efc<efC>_a0.85_<jobid>.csv, with rows
 # SparseHNSW_b<beta>_p<stop>[_inline<K>] and Params layout=inline<K> (off has no layout= key).
-# Binary: the frozen sparse_hnsw_sweep of step B1 (no engine change since then); set BIN to use another. The log
-# records its md5.
+# Binary: build/bin/sparse_hnsw_sweep; set BIN to use another. The log records its md5.
 #
 # Usage:
 #   cd sparse/scripts/ablation
@@ -32,11 +31,11 @@
 #   python analyze_pruning_k.py <dataset> [tag]                              # afterwards
 
 set -euo pipefail
-REPO="$SCRATCH/repos/sparse_hnsw/minimal_hnsw"
+REPO="${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}"
 cd "$REPO/sparse/scripts/ablation"
 mkdir -p logs
 
-source "${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}/sparse/scripts/bench_env_perlmutter.sh"
+source "$REPO/sparse/scripts/bench_env_perlmutter.sh"
 bench_provenance
 case "$SPKNN_DATASET" in
     msmarco_full) DEF_SLOT=320 ;;
@@ -46,7 +45,7 @@ esac
 SLOT_SIZE=${SLOT_SIZE:-$DEF_SLOT}
 TAG=""; [ "$SLOT_SIZE" = "$DEF_SLOT" ] || TAG="_s$SLOT_SIZE"
 TAG="$TAG${OUT_TAG:+_$OUT_TAG}"   # optional, e.g. OUT_TAG=allk keeps a rerun out of an older run's folder
-BIN=${BIN:-/pscratch/sd/d/dhaura/ablation_b1/bin/sparse_hnsw_sweep}
+BIN=${BIN:-$REPO/build/bin/sparse_hnsw_sweep}
 bench_assert_optimized "$BIN"
 echo "### bin md5 : $(md5sum "$BIN" | cut -d' ' -f1)"
 

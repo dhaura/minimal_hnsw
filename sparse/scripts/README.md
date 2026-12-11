@@ -3,7 +3,8 @@
 All the experiments run on NERSC Perlmutter CPU nodes through SLURM. Each runner sources `bench_env_perlmutter.sh`,
 which sets the threads, pinning and NUMA policy and maps `SPKNN_DATASET` to the dataset paths (`SPKNN_BASE`,
 `SPKNN_QUERIES`, `SPKNN_GT`). Submit each runner from its own folder; it writes its SLURM log to `logs/` there and its
-results to the matching folder under `results/`.
+results to the matching folder under `results/`. The COGS runners use the binaries in `build/bin` (set `BIN` to use
+another). Every runner charges the `m4012` account; add `-A <account>` to `sbatch` to use yours.
 
 The paper uses M = 32 and efC = 200 (with larger efC values for high recall), alpha = 0.85 and beta from 2 to 8. Rows
 are stored as u8 values in 384 B slots. Each search starts from inverted seeds: the seed table keeps the 8 heaviest
@@ -185,11 +186,10 @@ the runs:
 
 ```bash
 cd $REPO/sparse/scripts/ablation
-B=$REPO/build/bin/sparse_hnsw_sweep      # BIN makes the runners use your build
-sbatch --export=ALL,BIN=$B,SLOT_SIZE=384,EF_GRID=dense,OUT_TAG=rep run_pruning_k_perlmutter.sh    # K = 8, 16, 24, 30, 32
-sbatch --export=ALL,BIN=$B,EF_GRID=dense,OUT_TAG=rep run_stops_perlmutter.sh
+sbatch --export=ALL,SLOT_SIZE=384,EF_GRID=dense,OUT_TAG=rep run_pruning_k_perlmutter.sh    # K = 8, 16, 24, 30, 32
+sbatch --export=ALL,EF_GRID=dense,OUT_TAG=rep run_stops_perlmutter.sh
 for e in 200 1600; do      # slot size: one job per graph
-  sbatch --export=ALL,BIN=$B,EFCS=$e,SIZE_SET=all,LAYOUT_SET=packed_off,EF_GRID=dense,OUT_TAG=packed_rep run_slot_size_perlmutter.sh
+  sbatch --export=ALL,EFCS=$e,SIZE_SET=all,LAYOUT_SET=packed_off,EF_GRID=dense,OUT_TAG=packed_rep run_slot_size_perlmutter.sh
 done
 # once all jobs are done (per dataset):
 python average_runs.py ../results/ablation/gate_k_<ds>_s384_rep      # -> <folder>_avg/ and <folder>_job1..3/

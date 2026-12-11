@@ -26,8 +26,8 @@
 #
 # Slot size: 320 B on msmarco_full and 448 B on nq_splade by default; SLOT_SIZE=384 writes to a _s384 folder.
 # Output: results/ablation/time_split_<dataset>/time_split_<dataset>_M32_efc<efC>_a0.85_<jobid>.log
-# Binary: sparse_profile from a PrgEnv-intel Release build (see the README, "Build"). The default is a copy kept aside,
-# so rebuilding build/ while jobs are queued cannot change it; set BIN to use another. The log records its md5.
+# Binary: build/bin/sparse_profile, from a PrgEnv-intel Release build (see the README, "Build").
+# To keep queued jobs safe from a rebuild of build/, set BIN to a copy kept aside. The log records its md5.
 #
 # Usage:
 #   cd sparse/scripts/ablation
@@ -36,11 +36,11 @@
 #   python analyze_time_split.py <dataset>                                    # afterwards
 
 set -euo pipefail
-REPO="$SCRATCH/repos/sparse_hnsw/minimal_hnsw"
+REPO="${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}"
 cd "$REPO/sparse/scripts/ablation"
 mkdir -p logs
 
-source "${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}/sparse/scripts/bench_env_perlmutter.sh"
+source "$REPO/sparse/scripts/bench_env_perlmutter.sh"
 bench_provenance
 # Matched-recall ef per rung (merge dense-fp16 packed slots inline16), from B2: "<0.95 efs>;<0.98 efs>" at
 # efC 200 and "<0.99 efs>" at efC 1600.
@@ -50,7 +50,7 @@ case "$SPKNN_DATASET" in
     *) echo "unsupported SPKNN_DATASET=$SPKNN_DATASET" >&2; exit 1 ;;
 esac
 SLOT_SIZE=${SLOT_SIZE:-$DEF_SLOT}   # SLOT_SIZE=384 overrides; a non-default size writes to a _s<size> folder
-BIN=${BIN:-/pscratch/sd/d/dhaura/ablation_c1/bin/sparse_profile}
+BIN=${BIN:-$REPO/build/bin/sparse_profile}
 bench_assert_optimized "$BIN"
 echo "### bin md5 : $(md5sum "$BIN" | cut -d' ' -f1)"
 

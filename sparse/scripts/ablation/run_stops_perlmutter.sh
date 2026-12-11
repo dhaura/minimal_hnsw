@@ -22,7 +22,7 @@
 #
 # Output: results/ablation/stops_<dataset>[_<OUT_TAG>]/stops_<dataset>_M32_efc<efC>_a0.85_<jobid>.csv. Params carry
 # gap=<G> or pat=<P> (neither means no stop) and layout=inline<K> (none means no pruning).
-# Binary: the final sweep's sparse_hnsw_sweep, a frozen copy (the log records its md5); set BIN to use another.
+# Binary: build/bin/sparse_hnsw_sweep (the log records its md5); set BIN to use another.
 #
 # Usage:
 #   cd sparse/scripts/ablation
@@ -31,11 +31,11 @@
 #   python analyze_stops.py <dataset>                                                          # afterwards
 
 set -euo pipefail
-REPO="$SCRATCH/repos/sparse_hnsw/minimal_hnsw"
+REPO="${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}"
 cd "$REPO/sparse/scripts/ablation"
 mkdir -p logs
 
-source "${SPKNN_HNSW_REPO:-$SCRATCH/repos/sparse_hnsw/minimal_hnsw}/sparse/scripts/bench_env_perlmutter.sh"
+source "$REPO/sparse/scripts/bench_env_perlmutter.sh"
 bench_provenance
 case "$SPKNN_DATASET" in
     msmarco_full) OVERLAP_KS=8-16 ;;
@@ -43,7 +43,7 @@ case "$SPKNN_DATASET" in
     *) echo "unsupported SPKNN_DATASET=$SPKNN_DATASET" >&2; exit 1 ;;
 esac
 SLOT_SIZE=384
-BIN=${BIN:-/pscratch/sd/d/dhaura/cleanup_6b/bin/sparse_hnsw_sweep}
+BIN=${BIN:-$REPO/build/bin/sparse_hnsw_sweep}
 bench_assert_optimized "$BIN"
 echo "### bin md5 : $(md5sum "$BIN" | cut -d' ' -f1)"
 
